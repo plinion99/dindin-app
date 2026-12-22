@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { getProfile } from "@/lib/profile";
-import { recoveryEmail } from "@/lib/recovery";
+import { emailWaiting, recoveryEmail } from "@/lib/recovery";
 import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
 import { aiBudget, getSetting } from "@/lib/settings";
 import { checkUpdate, VERSION } from "@/lib/version";
@@ -15,8 +15,8 @@ async function UpdateHint() {
 }
 
 export default async function Ajustes() {
-  const [accounts, cats, rules, pluggy, budget, profile, ai, bank, since, recovery] = await Promise.all([
-    getAccounts(), getCategories(), getRules(), getPluggy(), aiBudget(), getProfile(), aiConfigured(), pluggyConfigured(), getSetting("pluggy_desde"), recoveryEmail(),
+  const [accounts, cats, rules, pluggy, budget, profile, ai, bank, since, recovery, waiting] = await Promise.all([
+    getAccounts(), getCategories(), getRules(), getPluggy(), aiBudget(), getProfile(), aiConfigured(), pluggyConfigured(), getSetting("pluggy_desde"), recoveryEmail(), emailWaiting(),
   ]);
   const limits = cats.filter((c) => c.kind === "out" && c.budget_cents != null).length;
   const loose = pluggy.accounts.filter((a) => !a.account_id && !a.ignored).length;
@@ -33,7 +33,7 @@ export default async function Ajustes() {
       <h1 style={{ marginBottom: 18 }}>Ajustes</h1>
       <SettingsNav hints={{
         perfil: { text: profile.name || "Seu nome e se recebe como PJ" },
-        seguranca: recovery ? { text: "Senha, aparelhos e e-mail" } : { text: "Falta o e-mail de recuperação", warn: true },
+        seguranca: waiting ? { text: "Falta digitar o código do e-mail", warn: true } : recovery ? { text: "Senha, aparelhos e e-mail" } : { text: "Falta o e-mail de recuperação", warn: true },
         bancos: banks(),
         contas: { text: count(accounts.length, "conta", "contas") },
         orcamento: { text: limits ? count(limits, "limite definido", "limites definidos") : "Nenhum limite" },

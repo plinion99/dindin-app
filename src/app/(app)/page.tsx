@@ -7,6 +7,7 @@ import { FlowChart } from "@/components/FlowChart";
 import {
   avgDailyVariable, balanceSeries, budgetUsage, dueMatches, getAccounts, getDebts, getDues, investedTotal, monthTotals, monthlySpending, reviewCount,
 } from "@/lib/data";
+import { emailWaiting } from "@/lib/recovery";
 import { dayMonth, daysInMonth, fmt, fmt0, monthOf, today } from "@/lib/money";
 
 export default async function Inicio() {
@@ -33,6 +34,8 @@ export default async function Inicio() {
   const budgets = budget.filter((b) => b.budget_cents).sort((a, b) => b.spent_cents / b.budget_cents! - a.spent_cents / a.budget_cents!).slice(0, 6);
 
   const alerts: { icon: string; title: string; sub: string; tone?: string; label?: string; href: string }[] = [];
+  // No celular o app reabre no Início depois do PIN: daqui a pessoa volta para o código.
+  if (await emailWaiting()) alerts.push({ icon: "lock", title: "Digite o código que chegou no e-mail", sub: "Para confirmar o e-mail de recuperação", label: "abrir", href: "/ajustes/seguranca" });
   if (review) alerts.push({ icon: "check", title: `${review} ${review === 1 ? "transação" : "transações"} para revisar`, sub: "Confirme a categoria e eu aprendo", label: "revisar", href: "/transacoes" });
   for (const b of budget) if (b.budget_cents && b.spent_cents >= b.budget_cents * 0.8)
     alerts.push({ icon: "bars", title: `${b.name} em ${Math.round((b.spent_cents / b.budget_cents) * 100)}% do orçamento`, sub: `${fmt0(b.spent_cents)} de ${fmt0(b.budget_cents)}`, tone: "neg", label: "atenção", href: "/relatorios" });

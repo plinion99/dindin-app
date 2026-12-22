@@ -8,7 +8,7 @@ import { currentEpoch, endAllSessions } from "@/lib/gate";
 import { passwordOk, passwordProblem, setPassword } from "@/lib/password";
 import { clearPin, resetTries } from "@/lib/pin";
 import { needsOnboarding } from "@/lib/profile";
-import { checkCode, confirmEmail, recoveryEmail, sendCode, startEmail, WAIT } from "@/lib/recovery";
+import { checkCode, confirmEmail, recoveryEmail, resendEmail, sendCode, startEmail, WAIT } from "@/lib/recovery";
 import { COOKIE, isPhone, newSession, PIN_COOKIE, type Kind } from "@/lib/session";
 
 export type Step = { ok: boolean; message: string; sent?: boolean } | null;
@@ -86,7 +86,14 @@ export async function saveRecovery(_: unknown, f: FormData): Promise<Step> {
   if (!/^[^\s@,<>]+@[^\s@,<>]+\.[^\s@,<>]+$/.test(email) || email.length > 200) return no("Confira o e-mail.");
   if (!key) return no("Cole a chave do Resend.");
   const error = await startEmail(email, key);
+  if (!error) revalidatePath("/", "layout");
   return error ? no(error, error === WAIT) : { ok: true, sent: true, message: `Enviamos um código para ${email}. Olhe também o spam.` };
+}
+
+export async function resendRecovery(): Promise<Step> {
+  await requireUser();
+  const error = await resendEmail();
+  return error ? no(error) : { ok: true, message: "Enviamos outro código. Só o mais novo vale." };
 }
 
 export async function confirmRecovery(_: unknown, f: FormData): Promise<Step> {

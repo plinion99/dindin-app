@@ -5,10 +5,10 @@ import { askResetCode, resetPassword, type Step } from "@/app/account-actions";
 import { CodeField, Note } from "@/components/AccountForms";
 import { DeviceField } from "../DeviceField";
 
-export function ResetForm({ phone }: { phone: boolean }) {
+export function ResetForm({ phone, waiting }: { phone: boolean; waiting: boolean }) {
   const [asked, ask, asking] = useActionState<Step>(askResetCode, null);
   const [reset, action, pending] = useActionState<Step, FormData>(resetPassword, null);
-  const [have, setHave] = useState(false);
+  const [have, setHave] = useState(waiting);
   // Guardados aqui para não sumirem se o código estiver errado.
   const [code, setCode] = useState("");
   const [password, setPassword] = useState("");

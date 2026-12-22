@@ -71,6 +71,28 @@ export async function checkCode(purpose: Purpose, typed: string): Promise<string
   return null;
 }
 
+// Já saiu um código e ele ainda vale. A tela pergunta isto ao abrir, porque quem vai buscar
+// o código no e-mail costuma voltar com a página recarregada (ou com o PIN na frente).
+export async function codeWaiting(purpose: Purpose) {
+  return Number(((await getSetting(`codigo_${purpose}`)) ?? "").split(".")[0]) > Date.now();
+}
+
+async function pendingEmail() {
+  const stored = await getSetting("email_pendente");
+  const plain = stored && decrypt(stored, "email_pendente");
+  return plain ? (JSON.parse(plain) as { email: string; key: string }) : null;
+}
+
+// O e-mail que está esperando o código, para mostrar onde digitar.
+export async function emailWaiting() {
+  return (await codeWaiting("email")) ? ((await pendingEmail())?.email ?? null) : null;
+}
+
+export async function resendEmail() {
+  const p = await pendingEmail();
+  return p ? sendCode("email", p.email, p.key) : "Comece de novo: escreva o e-mail e a chave.";
+}
+
 // O e-mail só passa a valer depois que o código chega nele.
 export async function startEmail(email: string, key: string) {
   const error = await sendCode("email", email, key);
@@ -79,12 +101,11 @@ export async function startEmail(email: string, key: string) {
 }
 
 export async function confirmEmail(code: string) {
-  const stored = await getSetting("email_pendente");
-  const plain = stored && decrypt(stored, "email_pendente");
-  if (!plain) return "Comece de novo: escreva o e-mail e a chave.";
+  const pending = await pendingEmail();
+  if (!pending) return "Comece de novo: escreva o e-mail e a chave.";
   const error = await checkCode("email", code);
   if (error) return error;
-  const { email, key } = JSON.parse(plain) as { email: string; key: string };
+  const { email, key } = pending;
   await setSecret("resend_api_key", key);
   await setSetting("email", email);
   await setSetting("email_pendente", null);

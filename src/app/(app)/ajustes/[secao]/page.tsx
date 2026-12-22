@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { logout, newPin } from "@/app/account-actions";
 import { addAccount, addCategory, deleteRule, linkPluggyAccount, removePluggyItem, renameCategory, saveAiSettings, saveProfile, updateAccount, updateBudgets } from "@/app/actions";
-import { ChangePasswordForm, EmailSteps, LogoutAllForm, RecoveryForm } from "@/components/AccountForms";
+import { ChangePasswordForm, LogoutAllForm, RecoveryForm } from "@/components/AccountForms";
 import { Icon } from "@/components/Icons";
 import { AiKeyForm, PluggyKeysForm } from "@/components/KeyForms";
 import { AddItemForm, PendingButton, SyncButton } from "@/components/PluggyForms";
@@ -14,7 +14,7 @@ import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { getSession } from "@/lib/gate";
 import { fmt } from "@/lib/money";
 import { getProfile, PJ } from "@/lib/profile";
-import { recoveryEmail } from "@/lib/recovery";
+import { emailWaiting, recoveryEmail } from "@/lib/recovery";
 import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
 import { aiBudget, autoGuessOn, getSetting } from "@/lib/settings";
 import { keysExpiry, SettingsNav, SECTIONS, usd, type Section } from "../sections";
@@ -45,7 +45,7 @@ async function Perfil() {
 }
 
 async function Seguranca() {
-  const [kind, recovery] = await Promise.all([cookies().then(getSession).then((s) => s?.kind), recoveryEmail()]);
+  const [kind, recovery, waiting] = await Promise.all([cookies().then(getSession).then((s) => s?.kind), recoveryEmail(), emailWaiting()]);
   return (
     <>
       <div className="card">
@@ -63,7 +63,7 @@ async function Seguranca() {
       <div className="card sec">
         <h3>E-mail de recuperação</h3>
         <p className="lbl" style={{ fontSize: 14, margin: "6px 0 0" }}>{recovery ? <>Se você esquecer a senha, o código vai para <b>{recovery.email}</b>.</> : "Se você esquecer a senha, um código chega nesse e-mail. Ainda não há nenhum cadastrado."}</p>
-        <details className="add" open={!recovery}><summary className="btn sm">{recovery ? "Trocar o e-mail" : "Cadastrar um e-mail"}</summary><EmailSteps /><RecoveryForm askPassword={!!recovery} /></details>
+        <details className="add" open={!recovery || !!waiting}><summary className="btn sm">{waiting ? "Digitar o código" : recovery ? "Trocar o e-mail" : "Cadastrar um e-mail"}</summary><RecoveryForm askPassword={!!recovery} waiting={waiting} /></details>
       </div>
       <div className="card sec">
         <h3>Senha do app</h3>

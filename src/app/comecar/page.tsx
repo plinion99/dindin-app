@@ -4,8 +4,8 @@ import { addAccount, finishOnboarding, startCategories, startProfile } from "@/a
 import { AiKeyForm, BringAccountsForm, PluggyKeysForm } from "@/components/KeyForms";
 import { Wordmark } from "@/components/Logo";
 import { PinGuard } from "@/components/PinGuard";
-import { EmailSteps, RecoveryForm } from "@/components/AccountForms";
-import { recoveryEmail } from "@/lib/recovery";
+import { RecoveryForm } from "@/components/AccountForms";
+import { emailWaiting, recoveryEmail } from "@/lib/recovery";
 import { AddItemForm } from "@/components/PluggyForms";
 import { ItemSteps, KeySteps } from "@/components/PluggySteps";
 import { getAccounts, getPluggy } from "@/lib/data";
@@ -26,7 +26,7 @@ export default async function Comecar({ searchParams }: { searchParams: Promise<
   const asked = Number((await searchParams).p);
   // Os outros passos dependem do primeiro.
   const started = !!(await getSetting("onboarding"));
-  const p = started && Number.isInteger(asked) && asked >= 1 && asked <= LAST ? asked : 1;
+  const p = started && Number.isInteger(asked) && asked >= 1 && asked <= LAST ? asked : started && (await emailWaiting()) ? 6 : 1;
   return (
     <><PinGuard /><main className="start">
       <div className="ttl"><Wordmark width={120} /><span className="lbl">Passo {p} de {LAST}</span></div>
@@ -174,13 +174,13 @@ async function Ai() {
 }
 
 async function Recovery() {
-  const recovery = await recoveryEmail();
+  const [recovery, waiting] = await Promise.all([recoveryEmail(), emailWaiting()]);
   return (
     <section>
       <h1>Se você esquecer a senha</h1>
       <p className="sub">Com um e-mail de recuperação, o Din Din manda um código para você criar outra senha. É grátis.</p>
       <div className="card">
-        {recovery ? <p className="pos">Tudo certo. O código vai para {recovery.email}.</p> : <><EmailSteps /><RecoveryForm /></>}
+        {recovery ? <p className="pos">Tudo certo. O código vai para {recovery.email}.</p> : <RecoveryForm waiting={waiting} />}
       </div>
       <div className="inline go">{recovery ? <Next to={7} /> : <Next to={7} label="Pular por agora" quiet />}</div>
       {!recovery && <p className="lbl hint">Sem o e-mail, dá para trocar a senha pela Vercel. Você pode cadastrar depois, em Ajustes.</p>}
