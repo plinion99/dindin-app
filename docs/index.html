@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<!-- Esta página não envia nada: a regra abaixo impede qualquer conexão. As senhas são criadas no navegador. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<!-- Esta página não envia nada: a regra abaixo só deixa carregar as imagens do próprio guia. As senhas são criadas no navegador. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src data:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Instalar o Din Din</title>
 <style>
@@ -40,7 +40,7 @@ textarea { resize:vertical; min-height:84px; word-break:break-all; }
 .row { display:grid; grid-template-columns:1fr auto; gap:8px; }
 .field { margin-top:12px; } .msg { font-size:15px; margin:8px 0 0; min-height:1.5em; } .msg.ok { color:var(--ok); } .msg.bad { color:var(--bad); }
 .note { border-left:4px solid var(--lime); padding:2px 0 2px 14px; margin:14px 0 0; font-size:16px; }
-.accts { display:grid; gap:10px; margin:0; } .accts div { display:grid; grid-template-columns:96px 1fr; gap:12px; } .accts dt { font-weight:700; } .accts dd { margin:0; color:var(--mute); }
+.accts { display:grid; gap:10px; margin:0; } .accts div { display:grid; grid-template-columns:96px 1fr; gap:12px; } .accts dt { font-weight:700; } .accts dd { margin:0; color:var(--mute); } .accts dd b { color:var(--ink); }
 details { background:var(--s1); border-radius:20px; padding:0 18px; margin-bottom:8px; } summary { cursor:pointer; font-weight:600; padding:14px 0; } details > div { padding-bottom:14px; }
 .help { margin-top:52px; padding-top:28px; border-top:1px solid var(--line); }
 /* desenhos das telas */
@@ -53,6 +53,12 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
 .b + .b { margin-left:5px; } .b.x { background:var(--lime); color:var(--on); border-color:transparent; box-shadow:0 0 0 4px color-mix(in srgb,var(--lime) 35%,transparent); }
 .inp { border:1px solid var(--line); border-radius:8px; padding:6px 10px; background:var(--s1); overflow-wrap:anywhere; }
 .inp.x { border:2px solid var(--lime); } .tela .k { color:var(--mute); }
+.b .nn, .nn { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; background:#d4f53c; color:#10130a; font:700 12px/1 Urbanist,Arial,sans-serif; vertical-align:1px; }
+.b.x .nn { background:#10130a; color:#d4f53c; } .fim { margin-top:4px; } .modos { display:flex; flex-wrap:wrap; gap:8px; } .modos .b { margin:0; }
+.lista { display:grid; gap:4px; } .lista > span { padding:6px 10px; border:1px solid var(--line); border-radius:8px; background:var(--s1); } .lista .x { border:2px solid var(--lime); font-weight:700; }
+.par { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.foto { position:relative; margin:14px 0 4px; border:1px solid var(--line); border-radius:16px; overflow:hidden; } .foto img { display:block; width:100%; height:auto; } .foto i { position:absolute; border-radius:8px; box-shadow:0 0 0 4px #a6cc00, 0 0 0 9px rgba(166,204,0,.3); }
+.ir { margin:12px 0 0; } .pre { margin:8px 0 0; } .pre li { margin-bottom:4px; }
 .duo { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:14px; } .duo .card { margin:0; }
 [hidden] { display:none !important; }
 @media (max-width:460px) { .card { padding:18px; } .accts div { grid-template-columns:1fr; gap:0; } .row { grid-template-columns:1fr; } }
@@ -69,79 +75,139 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
 
   <section data-passo>
     <h1 tabindex="-1">Instale o seu Din Din</h1>
-    <p class="lead">Você vai ter a sua própria cópia do app, com o seu banco de dados e a sua senha. Não precisa saber programar: é criar três contas, copiar e colar.</p>
+    <p class="lead">Você vai ter a sua própria cópia do app, com o seu banco de dados e a sua senha. Não precisa saber programar: são 10 passos curtos, e cada um diz onde clicar e como saber se deu certo.</p>
     <div class="card">
-      <h2>As três contas</h2>
+      <h2>As três contas e para que servem</h2>
+      <p class="mute">O app é feito de três partes, e cada uma mora em um serviço. As contas ficam no seu nome para que tudo seja seu.</p>
       <dl class="accts">
-        <div><dt>GitHub</dt><dd>Guarda a sua cópia do app e recebe as atualizações.</dd></div>
-        <div><dt>Supabase</dt><dd>Guarda os seus dados.</dd></div>
-        <div><dt>Vercel</dt><dd>Põe o app no ar, com um endereço que abre no celular.</dd></div>
+        <div><dt>GitHub</dt><dd><b>O código do app.</b> Guarda a sua cópia do programa, sem nenhum dado seu. É por ela que chegam as versões novas.</dd></div>
+        <div><dt>Supabase</dt><dd><b>Os seus dados.</b> É o banco de dados: guarda seus gastos, contas e metas. Sem ele, o app abriria vazio toda vez.</dd></div>
+        <div><dt>Vercel</dt><dd><b>O app funcionando.</b> Mantém o Din Din ligado na internet, com um endereço que abre no computador e no celular.</dd></div>
       </dl>
       <p class="note">As três têm plano grátis, e ele é suficiente. Se alguma pedir cartão, confira se você escolheu o plano grátis.</p>
+    </div>
+    <div class="card">
+      <h2>Como elas se conectam</h2>
+      <ol>
+        <li>A <b>Vercel</b> pega o código no seu <b>GitHub</b> e põe o app no ar. Quando você atualiza o código, ela atualiza o app sozinha.</li>
+        <li>Quando você abre o Din Din, a <b>Vercel</b> busca os seus dados no <b>Supabase</b> e mostra na tela. Para isso, ela precisa do endereço e da senha do banco, que você copia neste guia.</li>
+      </ol>
     </div>
     <div class="card">
       <h2>Antes de começar</h2>
       <ul>
         <li>Use um computador. O celular entra no final.</li>
+        <li>Os sites são em inglês, e o guia usa os nomes como aparecem lá. Se o navegador traduzir a página, clique em mostrar o original, para os botões terem os mesmos nomes.</li>
         <li>Deixe esta aba aberta até terminar. Os links abrem em outras abas.</li>
         <li>Tenha à mão um lugar seguro para guardar senhas, como o app Senhas do iPhone ou o gerenciador do Google.</li>
       </ul>
     </div>
-    <p class="small mute">As senhas criadas aqui ficam só no seu navegador. Esta página não envia nada para ninguém. Os desenhos das telas são simplificados, e os sites podem mudar um botão de lugar.</p>
+    <p class="small mute">As senhas criadas aqui ficam só no seu navegador. Esta página não envia nada para ninguém. As imagens mostram onde clicar, no destaque verde. Algumas são desenhos simplificados, e os sites podem mudar um botão de lugar.</p>
   </section>
 
   <section data-passo hidden>
-    <h1 tabindex="-1">Sua cópia no GitHub</h1>
-    <p class="lead">O GitHub guarda o código do app. A cópia do código fica pública, mas os seus dados e senhas nunca passam por lá.</p>
+    <h1 tabindex="-1">Crie sua conta no GitHub</h1>
+    <p class="lead">O GitHub é onde fica o código do app. Você vai ter a sua própria cópia lá.</p>
     <div class="card"><ol>
-      <li>Crie sua conta em <a href="https://github.com/signup" target="_blank" rel="noopener">github.com/signup</a> e confirme o e-mail. Se já tem conta, só entre.</li>
-      <li>Abra a <a data-origem="/" target="_blank" rel="noopener">página do Din Din</a> e clique em <b>Fork</b>, no alto à direita.
-        <div class="tela" role="img" aria-label="Desenho da página do Din Din no GitHub, com o botão Fork destacado no alto à direita"><div class="u"><span>github.com/<span data-nome></span></span></div><div class="c"><div class="l"><b>dindin-app</b><span><span class="b">Watch</span> <span class="b x">Fork</span> <span class="b">Star</span></span></div></div></div></li>
-      <li>Não mude nada e clique em <b>Create fork</b>.
-        <div class="tela" role="img" aria-label="Desenho da tela de criar a cópia, com o botão Create fork destacado"><div class="u">Create a new fork</div><div class="c"><div class="l"><span><span class="k">Owner</span> <span class="b">seu-usuario</span></span><span><span class="k">Repository name</span> <span class="b">dindin-app</span></span></div><div class="k">☑ Copy the main branch only</div><div><span class="b x">Create fork</span></div></div></div></li>
+      <li>Abra a página de cadastro. Ela abre em outra aba, e este guia continua aqui.
+        <p class="ir"><a class="btn lime" href="https://github.com/signup" target="_blank" rel="noopener">Abrir o GitHub ↗</a></p></li>
+      <li>Preencha e-mail, senha e um nome de usuário. O nome de usuário é público, então não precisa ser o seu nome completo. Se preferir, clique em <b>Continue with Google</b>.</li>
+      <li>O GitHub manda um código para o seu e-mail. Copie o código e cole na página.</li>
+      <li>Se aparecerem perguntas sobre você ou ofertas de plano, pule. O plano <b>Free</b> basta.</li>
     </ol>
-    <p class="note">Deu certo se o endereço da página agora começa com o <b>seu</b> nome de usuário.</p></div>
+    <p class="note">Deu certo se você entrou e vê a página inicial do GitHub, com a sua foto ou um desenho no canto direito.</p></div>
+    <details><summary>Já tenho conta no GitHub</summary><div>Entre nela em <a href="https://github.com/login" target="_blank" rel="noopener">github.com/login</a> e siga para o próximo passo.</div></details>
   </section>
 
   <section data-passo hidden>
-    <h1 tabindex="-1">Seu banco de dados</h1>
-    <p class="lead">O Supabase guarda contas, gastos e metas. Só o seu app entra nele.</p>
-    <div class="card">
-      <h2>Criar o banco</h2>
-      <ol>
-        <li>Abra o <a href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">Supabase</a> e entre com <b>Continue with GitHub</b>.</li>
-        <li>Se pedir uma organização, dê qualquer nome e escolha o plano <b>Free</b>.</li>
-        <li>Copie esta senha, que acabou de ser criada para você, e guarde-a no seu lugar seguro:
-          <div class="field"><label for="banco">Senha do banco</label><div class="row"><input id="banco" spellcheck="false" autocomplete="off" autocapitalize="off"><button class="btn" data-copiar="banco">Copiar</button></div>
-          <p class="small mute" style="margin:8px 0 0">Já criou o banco com outra senha? Escreva a sua aqui.</p></div></li>
-        <li>Crie o projeto: cole a senha em <b>Database Password</b> e, em <b>Region</b>, escolha São Paulo. O resto fica como está.
-          <div class="tela" role="img" aria-label="Desenho do formulário de novo projeto do Supabase: nome, senha do banco e região São Paulo"><div class="u">Create a new project</div><div class="c"><div><div class="k">Project name</div><div class="inp">dindin</div></div><div><div class="k">Database Password</div><div class="inp x">cole a senha aqui</div></div><div><div class="k">Region</div><div class="inp x">South America (São Paulo)</div></div><div><span class="b x">Create new project</span></div></div></div></li>
-      </ol>
-    </div>
-    <div class="card">
-      <h2>Pegar o endereço do banco</h2>
-      <ol>
-        <li>Espere o projeto ficar pronto e clique em <b>Connect</b>, no alto da página.</li>
-        <li>Escolha <b>Transaction pooler</b>. Os outros tipos não funcionam aqui.
-          <div class="tela" role="img" aria-label="Desenho da janela Connect do Supabase, com a opção Transaction pooler destacada"><div class="u">Connect to your project</div><div class="c"><div class="l"><span><span class="b">Direct connection</span> <span class="b x">Transaction pooler</span> <span class="b">Session pooler</span></span></div><div class="inp">postgresql://postgres.abcd:[YOUR-PASSWORD]@….pooler.supabase.com:6543/postgres</div></div></div></li>
-        <li>Copie o endereço que começa com <b>postgresql://</b> e cole aqui, sem mexer em nada. O guia coloca a senha no lugar certo.
-          <div class="field"><label for="end">Endereço do banco</label><textarea id="end" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="endmsg"></textarea><p class="msg" id="endmsg" role="status"></p></div></li>
-      </ol>
-    </div>
+    <h1 tabindex="-1">Copie o app para a sua conta</h1>
+    <p class="lead">No GitHub, fazer uma cópia se chama “fork”. A cópia do código fica pública, mas não tem nenhum dado seu.</p>
+    <div class="card"><ol>
+      <li>Abra a página do Din Din, já conectado na sua conta.
+        <p class="ir"><a class="btn lime" data-origem="/" target="_blank" rel="noopener">Abrir a página do Din Din ↗</a></p></li>
+      <li>No alto, à direita, clique em <b>Fork</b>. Não precisa mexer em mais nada desta página.
+        <div class="foto"><img src="img/github-fork.jpg" alt="Página do Din Din no GitHub, com o botão Fork destacado no alto à direita" width="1253" height="290" loading="lazy"><i style="left:80.0%;top:50.7%;width:8.8%;height:12.4%"></i></div></li>
+      <li>Abre uma página chamada <b>Create a new fork</b>. Não mude nada: vá até o fim dela e clique no botão verde <b>Create fork</b>.
+        <div class="tela" role="img" aria-label="Desenho da página Create a new fork, com o botão Create fork destacado no fim"><div class="u">Create a new fork</div><div class="c"><div class="l"><span><span class="k">Owner</span> <span class="b">seu-usuario ▾</span></span><span><span class="k">Repository name</span> <span class="b">dindin-app</span></span></div><div class="k">☑ Copy the main branch only</div><div class="fim"><span class="b x">Create fork</span></div></div></div></li>
+      <li>Espere alguns segundos. A sua cópia abre sozinha.</li>
+    </ol>
+    <p class="note">Deu certo se, no alto da página, aparece <b>o seu nome de usuário / dindin-app</b> e, logo abaixo, “forked from”.</p></div>
   </section>
 
   <section data-passo hidden>
-    <h1 tabindex="-1">A senha do seu app</h1>
-    <p class="lead">É ela que você vai digitar para abrir o Din Din. O endereço do app fica na internet, então use uma senha só dele.</p>
+    <h1 tabindex="-1">Crie sua conta no Supabase</h1>
+    <p class="lead">O Supabase é o banco de dados: é nele que ficam guardados os seus gastos, contas e metas. Só o seu app entra nele.</p>
+    <div class="card"><ol>
+      <li>Abra a página de cadastro do Supabase.
+        <p class="ir"><a class="btn lime" href="https://supabase.com/dashboard/sign-up" target="_blank" rel="noopener">Abrir o Supabase ↗</a></p></li>
+      <li>Clique em <b>Continue with GitHub</b>. Assim você usa a conta que acabou de criar, sem inventar outra senha.
+        <div class="foto"><img src="img/supabase-entrar.jpg" alt="Tela de cadastro do Supabase, com o botão Continue with GitHub destacado" width="570" height="420" loading="lazy"><i style="left:7.9%;top:33.3%;width:84.6%;height:12.6%"></i></div></li>
+      <li>O GitHub pergunta se você autoriza o Supabase. Clique no botão verde <b>Authorize</b>.</li>
+      <li>O Supabase pede para criar uma “organização”. É só uma pasta para os seus projetos. Preencha assim:
+        <ul class="pre"><li><b>Name</b>: qualquer nome, como o seu.</li><li><b>Plan</b>: deixe em <b>Free</b>, que é o grátis.</li><li>Se houver outras perguntas, pode deixar como estão.</li></ul>
+        <div class="tela" role="img" aria-label="Desenho do formulário de organização do Supabase: nome, plano Free e o botão Create organization"><div class="u">Create a new organization</div><div class="c"><div><div class="k">Name</div><div class="inp x">seu nome</div></div><div><div class="k">Plan</div><div class="inp x">Free - $0/month ▾</div></div><div class="fim"><span class="b x">Create organization</span></div></div></div></li>
+      <li>Clique em <b>Create organization</b>.</li>
+    </ol>
+    <p class="note">Deu certo se apareceu uma página chamada <b>Create a new project</b>. Deixe ela aberta e venha para o próximo passo.</p></div>
+  </section>
+
+  <section data-passo hidden>
+    <h1 tabindex="-1">Crie o seu banco de dados</h1>
+    <p class="lead">No Supabase, cada banco de dados é um “projeto”. Você vai criar um só.</p>
     <div class="card">
+      <h2>Primeiro, copie esta senha</h2>
+      <p>O guia criou uma senha forte para o banco. Copie e guarde no seu lugar seguro, com o nome “Din Din: banco”.</p>
+      <label for="banco">Senha do banco</label>
+      <div class="row"><input id="banco" spellcheck="false" autocomplete="off" autocapitalize="off"><button class="btn lime" data-copiar="banco">Copiar</button></div>
+      <p class="small mute" style="margin:8px 0 0">Você não vai digitar essa senha no dia a dia. Ela serve para o app entrar no banco. Já criou o banco com outra senha? Escreva a sua aqui.</p>
+    </div>
+    <div class="card">
+      <h2>Agora, na página do Supabase</h2>
+      <ol>
+        <li>Volte para a aba do Supabase, na página <b>Create a new project</b>.</li>
+        <li>Em <b>Project name</b>, escreva <b>dindin</b>.</li>
+        <li>Em <b>Database password</b>, cole a senha que você copiou.</li>
+        <li>Em <b>Region</b>, abra a lista e procure <b>South America (São Paulo)</b>. Ela fica mais para baixo, na parte <b>Specific regions</b>.</li>
+        <li>Deixe o resto como está e clique no botão verde <b>Create new project</b>, no fim da página.
+          <div class="tela" role="img" aria-label="Desenho do formulário de novo projeto do Supabase: nome dindin, senha colada, região São Paulo e o botão Create new project"><div class="u">Create a new project</div><div class="c"><div><div class="k">Organization</div><div class="inp">seu nome ▾</div></div><div><div class="k">Project name</div><div class="inp x">dindin</div></div><div><div class="k">Database password</div><div class="inp x">•••••••••••••••• <span class="k">cole aqui</span></div></div><div><div class="k">Region</div><div class="inp x">South America (São Paulo) ▾</div></div><div class="fim"><span class="b x">Create new project</span></div></div></div></li>
+        <li>Espere uns 2 minutos, enquanto o Supabase prepara o banco.</li>
+      </ol>
+      <p class="note">Deu certo se a página mudou e mostra o nome <b>dindin</b> no alto.</p>
+    </div>
+  </section>
+
+  <section data-passo data-exige="end" hidden>
+    <h1 tabindex="-1">Copie o endereço do banco</h1>
+    <p class="lead">O app precisa saber onde o seu banco está. Esse endereço é um texto comprido, que você copia no Supabase e cola aqui.</p>
+    <div class="card"><ol>
+      <li>Clique no botão abaixo. Se o Supabase perguntar qual projeto, escolha <b>dindin</b>.
+        <p class="ir"><a class="btn lime" href="https://supabase.com/dashboard/project/_?showConnect=true&amp;method=transaction" target="_blank" rel="noopener">Abrir a janela do endereço ↗</a></p></li>
+      <li>Abre uma janela chamada <b>Connect to your project</b>. Confira as duas escolhas destacadas no desenho:
+        <ul class="pre"><li><span class="nn">A</span> No alto, <b>Direct</b>.</li><li><span class="nn">B</span> Embaixo, em <b>Connection Method</b>, <b>Transaction pooler</b>. Atenção: já costuma vir marcada outra opção, a Direct connection.</li></ul>
+        <div class="tela" role="img" aria-label="Desenho da janela Connect to your project. Primeiro, a opção Direct, no alto. Depois, em Connection Method, a opção Transaction pooler. Por último, o endereço para copiar"><div class="u">Connect to your project</div><div class="c"><div class="modos"><span class="b">Framework</span><span class="b">Server</span><span class="b x"><span class="nn">A</span> Direct</span><span class="b">ORM</span><span class="b">MCP</span></div><div><div class="k">Connection Method</div><div class="lista"><span>○ Direct connection</span><span class="x"><span class="nn">B</span> ◉ Transaction pooler</span><span>○ Session pooler</span></div></div><div><div class="k">Connection string</div><div class="inp x"><span class="nn">C</span> postgresql://postgres.abcd:[YOUR-PASSWORD]@aws-1-sa-east-1.pooler.supabase.com:6543/postgres</div></div></div></div></li>
+      <li>Desça até <b>Connection string</b> <span class="nn">C</span>. Passe o mouse sobre o texto que começa com <b>postgresql://</b> e clique em <b>Copy</b>.</li>
+      <li>Cole aqui, do jeito que veio. Não troque o pedaço <b>[YOUR-PASSWORD]</b>: o guia coloca a senha no lugar certo.
+        <div class="field"><label for="end">Endereço do banco</label><textarea id="end" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="endmsg"></textarea><p class="msg" id="endmsg" role="status"></p></div></li>
+    </ol>
+    <p class="note">Deu certo se apareceu <b>Endereço certo</b> embaixo do campo.</p></div>
+    <details><summary>O botão não abriu a janela</summary><div>Entre no <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener">painel do Supabase</a>, clique no projeto <b>dindin</b> e depois em <b>Connect</b>, no alto da página. Na janela que abrir, clique em <b>Direct</b> e siga o desenho acima.</div></details>
+    <details><summary>Apareceu “Use IPv4 connection”</summary><div>Ligue essa chave e copie o endereço de novo. Ele precisa ter <b>pooler.supabase.com:6543</b> no meio.</div></details>
+  </section>
+
+  <section data-passo data-exige="bloco" hidden>
+    <h1 tabindex="-1">Escolha a senha do app</h1>
+    <p class="lead">É a senha que você vai digitar para abrir o Din Din. Não é a senha do banco: essa aqui você vai usar de verdade.</p>
+    <div class="card">
+      <h2>Sua senha</h2>
+      <p>O endereço do app fica na internet, então não repita uma senha que você já usa. Escreva uma ou peça uma sugestão.</p>
       <label for="senha">Senha do app</label>
       <div class="row"><input id="senha" spellcheck="false" autocomplete="off" autocapitalize="off" aria-describedby="senhamsg"><button class="btn" id="sugerir">Sugerir uma</button></div>
       <p class="msg" id="senhamsg" role="status"></p>
-      <p class="note">Guarde essa senha agora no seu lugar seguro.</p>
+      <p class="note">Guarde agora no seu lugar seguro, com o nome “Din Din: app”.</p>
     </div>
     <div class="card">
-      <h2>Suas configurações</h2>
-      <p>Este bloco junta tudo o que o app precisa. Você vai colar ele inteiro na próxima etapa.</p>
+      <h2>O bloco de configurações</h2>
+      <p>O guia juntou em um texto só tudo o que o app precisa: o endereço do banco, a sua senha e dois códigos de segurança. Você não precisa entender o que está escrito. É só copiar e, daqui a pouco, colar na Vercel.</p>
       <label for="bloco">Bloco de configurações</label>
       <textarea id="bloco" readonly rows="9" spellcheck="false" hidden></textarea>
       <p class="msg" id="blocomsg" role="status"></p>
@@ -151,32 +217,80 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
   </section>
 
   <section data-passo hidden>
-    <h1 tabindex="-1">Colocar no ar</h1>
-    <p class="lead">A Vercel pega a sua cópia no GitHub e transforma em um site só seu.</p>
+    <h1 tabindex="-1">Crie sua conta na Vercel</h1>
+    <p class="lead">A Vercel pega a sua cópia do app no GitHub e deixa ela ligada na internet, com um endereço só seu.</p>
     <div class="card"><ol>
-      <li>Abra a <a href="https://vercel.com/signup" target="_blank" rel="noopener">Vercel</a>, escolha o plano <b>Hobby</b>, para projetos pessoais, e entre com <b>Continue with GitHub</b>.</li>
-      <li>Vá em <a href="https://vercel.com/new" target="_blank" rel="noopener">vercel.com/new</a>. Se pedir para instalar no GitHub, aceite e libere o <b>dindin-app</b>. Depois clique em <b>Import</b>.
-        <div class="tela" role="img" aria-label="Desenho da tela de importar da Vercel, com o botão Import destacado ao lado de dindin-app"><div class="u">vercel.com/new</div><div class="c"><b>Import Git Repository</b><div class="l inp"><span>dindin-app</span><span class="b x">Import</span></div></div></div></li>
-      <li>Em <b>Project Name</b>, escolha o nome que vai aparecer no endereço, como <b>dindin-seunome</b>.</li>
-      <li>Abra <b>Environment Variables</b>, clique no primeiro campo, <b>Key</b>, e cole o bloco. As quatro linhas se preenchem sozinhas.
-        <div class="field"><button class="btn" data-copiar="bloco">Copiar o bloco de novo</button></div>
-        <div class="tela" role="img" aria-label="Desenho das variáveis na Vercel: o bloco é colado no campo Key e o botão Deploy fica embaixo"><div class="u">New Project</div><div class="c"><div><div class="k">Project Name</div><div class="inp">dindin-seunome</div></div><b>Environment Variables</b><div class="duo" style="gap:8px;grid-template-columns:1fr 1fr"><div><div class="k">Key</div><div class="inp x">cole o bloco aqui</div></div><div><div class="k">Value</div><div class="inp">&nbsp;</div></div></div><div><span class="b x">Deploy</span></div></div></div></li>
-      <li>Confira se aparecem <b>APP_PASSWORD</b>, <b>SESSION_SECRET</b>, <b>DATABASE_URL</b> e <b>CRON_SECRET</b>. Clique em <b>Deploy</b> e espere alguns minutos.</li>
-      <li>Quando aparecer a tela de parabéns, clique em <b>Continue to Dashboard</b>. O endereço do seu app está em <b>Domains</b> e termina em <b>.vercel.app</b>.</li>
+      <li>Abra a página de cadastro da Vercel.
+        <p class="ir"><a class="btn lime" href="https://vercel.com/signup" target="_blank" rel="noopener">Abrir a Vercel ↗</a></p></li>
+      <li>Clique em <b>Continue with GitHub</b>. É importante ser esse, porque a Vercel precisa enxergar a sua cópia.
+        <div class="foto"><img src="img/vercel-entrar.jpg" alt="Tela de cadastro da Vercel, com o botão Continue with GitHub destacado" width="691" height="440" loading="lazy"><i style="left:14.5%;top:52.3%;width:71.1%;height:11.8%"></i></div></li>
+      <li>O GitHub pergunta se você autoriza a Vercel. Clique em <b>Authorize Vercel</b>.</li>
+      <li>Se perguntar o tipo de uso ou o plano, escolha <b>Hobby</b>, para projetos pessoais. É o grátis. A Vercel também pode pedir o seu nome ou confirmar o celular.</li>
     </ol>
-    <p class="note">Deu erro no Deploy? Nada se perdeu. Veja as dúvidas no fim da página.</p></div>
+    <p class="note">Deu certo se você entrou e não aparece mais a tela de cadastro. Não importa qual página abriu: o próximo passo tem o link certo.</p></div>
   </section>
 
   <section data-passo hidden>
-    <h1 tabindex="-1">Abrir no celular</h1>
-    <p class="lead">Mande o endereço para o seu celular, abra e entre com a senha do app.</p>
+    <h1 tabindex="-1">Encontre o seu app na Vercel</h1>
+    <p class="lead">Agora você mostra para a Vercel onde está a sua cópia do Din Din.</p>
+    <div class="card"><ol>
+      <li>Abra a página de projeto novo.
+        <p class="ir"><a class="btn lime" href="https://vercel.com/new" target="_blank" rel="noopener">Abrir projeto novo ↗</a></p></li>
+      <li>Procure a parte <b>Import Git Repository</b>. Se o <b>dindin-app</b> já aparece na lista, pule para o item 5.</li>
+      <li>Se aparecer um botão <b>Install</b>, clique nele. Abre uma janela do GitHub.</li>
+      <li>Nessa janela, marque <b>Only select repositories</b>, abra a lista <b>Select repositories</b>, escolha <b>dindin-app</b> e clique em <b>Install</b>. A janela fecha e a lista aparece.
+        <div class="tela" role="img" aria-label="Desenho da janela do GitHub: Only select repositories marcado, dindin-app escolhido e o botão Install"><div class="u">Install Vercel</div><div class="c"><div class="lista"><span>○ All repositories</span><span class="x">◉ Only select repositories</span></div><div class="inp x">Select repositories ▾ <span class="k">dindin-app</span></div><div class="fim"><span class="b x">Install</span></div></div></div></li>
+      <li>Ao lado de <b>dindin-app</b>, clique em <b>Import</b>.
+        <div class="tela" role="img" aria-label="Desenho da lista da Vercel, com o botão Import destacado ao lado de dindin-app"><div class="u">Import Git Repository</div><div class="c"><div class="l"><span class="b">seu-usuario ▾</span><span class="k">Search…</span></div><div class="l inp"><b>dindin-app</b><span class="b x">Import</span></div></div></div></li>
+    </ol>
+    <p class="note">Deu certo se abriu uma página chamada <b>New Project</b>, com um botão <b>Deploy</b> no fim. Não clique nele ainda.</p></div>
+    <details><summary>O dindin-app não aparece na lista</summary><div>Embaixo da lista, clique em <b>Adjust GitHub App Permissions</b> ou <b>Configure GitHub App</b>. Na janela do GitHub, em <b>Repository access</b>, adicione o <b>dindin-app</b>, salve e volte.</div></details>
+  </section>
+
+  <section data-passo hidden>
+    <h1 tabindex="-1">Cole as configurações e ligue o app</h1>
+    <p class="lead">Você está na página New Project, da Vercel. Falta entregar o bloco e apertar o botão.</p>
+    <div class="card"><ol>
+      <li>Copie o bloco de novo, para garantir que é ele que vai ser colado.
+        <div class="field"><button class="btn lime" data-copiar="bloco">Copiar o bloco</button></div></li>
+      <li>Na Vercel, em <b>Project Name</b>, troque o nome por algo seu, como <b>dindin-seunome</b>. Ele vai aparecer no endereço do app.</li>
+      <li>Mais embaixo, clique em <b>Environment Variables</b>. Essa parte vem fechada, e abre quando você clica.</li>
+      <li>Aparecem dois campos, lado a lado. Clique no <b>primeiro</b>, chamado <b>Key</b> ou <b>Name</b>, e cole o bloco inteiro ali.
+        <div class="tela" role="img" aria-label="Desenho da página New Project da Vercel: nome do projeto, a parte Environment Variables aberta, o bloco colado no primeiro campo e o botão Deploy no fim"><div class="u">New Project</div><div class="c"><div><div class="k">Project Name</div><div class="inp x"><span class="nn">2</span> dindin-seunome</div></div><div class="inp x"><span class="nn">3</span> ▾ <b>Environment Variables</b></div><div class="par"><div><div class="k">Key</div><div class="inp x"><span class="nn">4</span> cole aqui</div></div><div><div class="k">Value</div><div class="inp">&nbsp;</div></div></div><div class="fim"><span class="b x"><span class="nn">6</span> Deploy</span></div></div></div></li>
+      <li>O bloco se divide sozinho em quatro linhas. Confira se apareceram estes nomes:
+        <ul class="pre"><li>APP_PASSWORD</li><li>SESSION_SECRET</li><li>DATABASE_URL</li><li>CRON_SECRET</li></ul></li>
+      <li>Clique em <b>Deploy</b> e espere alguns minutos. Vão passar vários textos na tela, e isso é normal.</li>
+    </ol>
+    <p class="note">Deu certo se apareceu <b>Congratulations!</b>, que quer dizer “parabéns”.</p></div>
+    <details><summary>O bloco não se dividiu em quatro linhas</summary><div>Apague o que colou e tente de novo no primeiro campo, o da esquerda. Se continuar, preencha uma por vez: o que vem antes do primeiro sinal de igual vai no campo da esquerda, e o que vem depois vai no da direita.</div></details>
+    <details><summary>Deu erro no Deploy</summary><div>Nada se perdeu. Veja “O Deploy deu erro” nas dúvidas, no fim desta página.</div></details>
+  </section>
+
+  <section data-passo hidden>
+    <h1 tabindex="-1">Abra o seu Din Din</h1>
+    <p class="lead">O app já está no ar. Comece pelo computador e depois coloque no celular.</p>
+    <div class="card" style="margin-bottom:14px">
+      <h2>No computador</h2>
+      <ol>
+        <li>Na tela de parabéns da Vercel, clique em <b>Continue to Dashboard</b>.</li>
+        <li>Procure <b>Domains</b>. O endereço do seu app está ali e termina em <b>.vercel.app</b>. Clique nele.
+          <div class="tela" role="img" aria-label="Desenho do painel da Vercel, com o endereço do app destacado em Domains"><div class="u">dindin-seunome</div><div class="c"><div><div class="k">Domains</div><div class="inp x">dindin-seunome.vercel.app</div></div><div class="k">Status: ● Ready</div></div></div></li>
+        <li>Digite a <b>senha do app</b>, a que você escolheu no passo 6.</li>
+        <li>Salve esse endereço nos favoritos e mande para o seu celular.</li>
+      </ol>
+    </div>
     <div class="duo">
-      <div class="card"><h2>iPhone</h2><ol><li>Abra o endereço no Safari.</li><li>Toque em Compartilhar.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li></ol></div>
-      <div class="card"><h2>Android</h2><ol><li>Abra o endereço no Chrome.</li><li>Toque no menu de três pontos.</li><li>Escolha <b>Adicionar à tela inicial</b>.</li></ol></div>
+      <div class="card"><h2>iPhone</h2><ol><li>Abra o endereço no Safari.</li><li>Toque em Compartilhar, o quadrado com uma seta para cima. Se não achar, toque antes nos três pontos.</li><li>Desça a lista e escolha <b>Adicionar à Tela de Início</b>.</li><li>Abra o Din Din pelo ícone novo e entre com a senha do app.</li></ol></div>
+      <div class="card"><h2>Android</h2><ol><li>Abra o endereço no Chrome.</li><li>Toque no menu de três pontos.</li><li>Escolha <b>Adicionar à tela inicial</b>.</li><li>Abra o Din Din pelo ícone novo e entre com a senha do app.</li></ol></div>
     </div>
     <div class="card" style="margin-top:14px">
       <h2>Daqui em diante, o app guia você</h2>
-      <p>Na primeira vez, o Din Din pergunta seu nome, suas categorias e como conectar o seu banco. A conexão é feita pela Pluggy, que é grátis para ver os seus próprios dados e não movimenta dinheiro.</p>
+      <p>Na primeira vez, o Din Din pergunta seu nome e suas categorias. Depois, oferece três conexões. Você pode pular qualquer uma e fazer mais tarde, em Ajustes.</p>
+      <dl class="accts" style="margin-bottom:14px">
+        <div><dt>Pluggy</dt><dd><b>Traz os gastos do seu banco.</b> Usa o Open Finance e só lê: não movimenta dinheiro. É grátis para os seus próprios dados. Sem ela, você importa extratos ou lança à mão.</dd></div>
+        <div><dt>Claude</dt><dd><b>Liga o consultor com IA.</b> É a única paga: cobra pelo que você usa, e o app tem um limite por mês que você escolhe. Para responder, ela recebe dados dos seus gastos.</dd></div>
+        <div><dt>Resend</dt><dd><b>Envia o código se você esquecer a senha.</b> É grátis e só manda e-mail para você.</dd></div>
+      </dl>
       <p style="margin:0">Essa parte é mais fácil no computador, porque tem códigos para copiar. O que você fizer lá aparece no celular.</p>
     </div>
     <div class="card">
@@ -185,7 +299,7 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
     </div>
     <div class="card">
       <h2>Se esquecer a senha</h2>
-      <p style="margin:0">No passo a passo do app há uma etapa para cadastrar seu e-mail. Vale a pena fazer: se você esquecer a senha, chega um código para criar outra. O envio usa o Resend, que é grátis. Crie a conta lá com o mesmo e-mail que vai cadastrar.</p>
+      <p style="margin:0">No passo a passo do app há uma etapa para cadastrar seu e-mail. Vale a pena fazer: se você esquecer a senha, chega um código para criar outra. Crie a conta do Resend com o mesmo e-mail que vai cadastrar.</p>
     </div>
     <div class="card">
       <h2>Quando sair uma versão nova</h2>
@@ -207,7 +321,7 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
     <details><summary>O Deploy deu erro</summary><div><p>Na Vercel, abra o Deploy com erro e procure a última mensagem em vermelho.</p><ul>
       <li><b>“Falta DATABASE_URL”</b>: o bloco não foi colado. Cole em Settings › Environment Variables.</li>
       <li><b>“password authentication failed”</b>: a senha do banco não confere. No Supabase, abra Connect e use <b>Reset database password</b>. Escreva a senha nova na etapa do banco deste guia, cole o endereço de novo e troque o valor de DATABASE_URL na Vercel.</li>
-      <li><b>“Esse endereço do Supabase não funciona”</b>: copie o de Transaction pooler.</li></ul>
+      <li><b>“Esse endereço do Supabase não funciona”</b>: volte ao passo 5 deste guia e copie o endereço com <b>Transaction pooler</b> marcado.</li></ul>
       <p style="margin:0">Depois de corrigir, vá em Deployments, abra o menu de três pontos do último e clique em <b>Redeploy</b>.</p></div></details>
     <details><summary>O dindin-app não aparece na Vercel</summary><div>Em vercel.com/new, clique em <b>Adjust GitHub App Permissions</b>, libere o dindin-app e volte.</div></details>
     <details><summary>Esqueci a senha do app</summary><div>Na tela de entrar, toque em <b>Esqueci a senha</b>: chega um código no e-mail que você cadastrou. Se não cadastrou nenhum, abra o projeto na Vercel, vá em Settings › Environment Variables, troque o valor de <b>APP_PASSWORD</b> e faça o Redeploy em Deployments. Se esqueceu só o PIN do celular, toque em <b>Esqueci o PIN</b> e use a senha do app. Não mexa em SESSION_SECRET: se ela mudar, você vai precisar colar de novo as chaves do banco dentro do app.</div></details>
@@ -236,18 +350,20 @@ function sorteia(n, letras = "abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23
 let v = {};
 try { v = JSON.parse(sessionStorage.getItem("dindin-guia")) || {}; } catch {}
 v = { banco: sorteia(24), sessao: sorteia(48), cron: sorteia(48), end: "", senha: "", passo: 0, ...v };
+// Quem recarregar a página vindo da versão antiga do guia, de 5 passos, continua no lugar equivalente.
+if (v.guia !== 2) v = { ...v, guia: 2, passo: [0, 1, 4, 6, 7, 10][v.passo] ?? 0 };
 const salva = () => { try { sessionStorage.setItem("dindin-guia", JSON.stringify(v)); } catch {} };
 
 function endereco() {
-  const t = v.end.trim().replace(/^["']|["']$/g, "");
+  const t = v.end.trim().replace(/^DATABASE_URL=/, "").replace(/^["']|["']$/g, "");
   if (!t) return { erro: "" };
   const m = t.match(/^postgres(?:ql)?:\/\/([^:\s]+):(\S*)@([^@\/:\s]+):(\d+)\/([^\s]+)$/);
   if (!m) return { erro: "Isso não parece o endereço completo. Ele começa com postgresql:// e termina com /postgres." };
   const [, user, pass, host, porta, fim] = m;
-  if (/^db\..*\.supabase\.co$/.test(host)) return { erro: "Esse é o Direct connection. No Supabase, escolha Transaction pooler e copie de novo." };
+  if (/^db\..*\.supabase\.co$/.test(host)) return { erro: porta === "6543" ? "Quase. No Supabase, ligue a chave Use IPv4 connection e copie de novo." : "Esse é o endereço do Direct connection. Em Connection Method, marque Transaction pooler e copie de novo." };
   if (!host.endsWith(".pooler.supabase.com")) return { erro: "Esse endereço não é do Transaction pooler do Supabase." };
-  if (porta !== "6543") return { erro: "Esse é o Session pooler. No Supabase, escolha Transaction pooler e copie de novo." };
-  if (/^\[.*\]$/.test(pass) && !v.banco) return { erro: "Falta a senha do banco, no campo mais acima." };
+  if (porta !== "6543") return { erro: "Esse é o endereço do Session pooler. Em Connection Method, marque Transaction pooler e copie de novo." };
+  if (/^\[.*\]$/.test(pass) && !v.banco) return { erro: "Falta a senha do banco, no passo 4." };
   return { url: `postgresql://${user}:${/^\[.*\]$/.test(pass) ? encodeURIComponent(v.banco) : pass}@${host}:${porta}/${fim}` };
 }
 function senhaErro() {
@@ -267,7 +383,7 @@ function atualiza() {
   recado("endmsg", e.url ? "Endereço certo." : e.erro, !!e.url);
   recado("senhamsg", s === null ? "Boa senha." : s, s === null);
   $("bloco").value = b; $("bloco").hidden = !b;
-  recado("blocomsg", b ? "" : !e.url ? "Falta o endereço do banco, na etapa anterior." : "Escolha a senha do app para o bloco aparecer.", false);
+  recado("blocomsg", b ? "" : !e.url ? "Falta o endereço do banco, no passo 5." : "Escolha a senha do app para o bloco aparecer.", false);
   document.querySelectorAll('[data-copiar="bloco"]').forEach((x) => (x.disabled = !b));
   $("trava").textContent = "";
   salva();
@@ -293,8 +409,9 @@ for (const [id, k] of [["banco", "banco"], ["end", "end"], ["senha", "senha"]]) 
 $("sugerir").onclick = () => { v.senha = [4, 4, 4, 4].map((n) => sorteia(n, "abcdefghijkmnpqrstuvwxyz23456789")).join("-"); $("senha").value = v.senha; atualiza(); };
 $("volta").onclick = () => anda(v.passo - 1);
 $("vai").onclick = () => {
-  if (v.passo === 2 && !endereco().url) { $("trava").textContent = "Antes de continuar, cole o endereço do banco."; $("end").focus(); return; }
-  if (v.passo === 3 && !bloco()) { $("trava").textContent = "Antes de continuar, escolha a senha do app."; $("senha").focus(); return; }
+  const exige = passos[v.passo].dataset.exige;
+  if (exige === "end" && !endereco().url) { $("trava").textContent = "Antes de continuar, cole o endereço do banco."; $("end").focus(); return; }
+  if (exige === "bloco" && !bloco()) { $("trava").textContent = "Antes de continuar, escolha a senha do app."; $("senha").focus(); return; }
   anda(v.passo + 1);
 };
 document.querySelectorAll("[data-copiar]").forEach((b) => (b.onclick = async () => {
