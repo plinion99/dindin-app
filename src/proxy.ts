@@ -27,6 +27,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Tudo, menos a tela de entrar, arquivos do Next e os ícones públicos.
-  matcher: ["/((?!entrar|api/cron/|_next/|favicon|icon|apple-icon|manifest|icon-).*)"],
+  // Tudo, menos a tela de entrar, arquivos do Next e os ícones públicos. O conector do Claude confere a própria chave.
+  matcher: ["/((?!entrar|api/cron/|api/claude$|_next/|favicon|icon|apple-icon|manifest|icon-).*)"],
 };

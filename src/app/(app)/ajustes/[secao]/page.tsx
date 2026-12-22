@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 import { logout, newPin } from "@/app/account-actions";
-import { addAccount, addCategory, deleteRule, linkPluggyAccount, removePluggyItem, renameCategory, saveAiSettings, saveProfile, updateAccount, updateBudgets } from "@/app/actions";
+import { addAccount, addCategory, deleteRule, disconnectClaude, linkPluggyAccount, removePluggyItem, renameCategory, saveAiSettings, saveProfile, updateAccount, updateBudgets } from "@/app/actions";
 import { ChangePasswordForm, LogoutAllForm, RecoveryForm } from "@/components/AccountForms";
+import { ClaudeKeyForm } from "@/components/ClaudeForms";
 import { Icon } from "@/components/Icons";
 import { AiKeyForm, PluggyKeysForm } from "@/components/KeyForms";
 import { AddItemForm, PendingButton, SyncButton } from "@/components/PluggyForms";
-import { AiSteps, ItemSteps, KeySteps, SecretSteps } from "@/components/Steps";
+import { AiSteps, ClaudeSteps, ItemSteps, KeySteps, SecretSteps } from "@/components/Steps";
 import { VersionCard } from "@/components/UpdateNotice";
+import { claudeStatus } from "@/lib/claude-key";
 import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { getSession } from "@/lib/gate";
 import { fmt } from "@/lib/money";
@@ -268,6 +270,25 @@ async function Ia() {
   );
 }
 
+async function Claude() {
+  const [status, h] = await Promise.all([claudeStatus(), headers()]);
+  const site = process.env.VERCEL_PROJECT_PRODUCTION_URL || h.get("host");
+  return (
+    <>
+      <div className="card">
+        <p className="lbl" style={{ fontSize: 14, margin: 0 }}>Conecte o Claude que você já usa e peça, por exemplo: “organize meus lançamentos”. Funciona com a sua assinatura do Claude, sem pagar por uso.</p>
+        <p className="lbl" style={{ fontSize: 14, margin: "10px 0 0" }}><b>O que ele pode fazer:</b> ver suas contas e lançamentos, inclusive os nomes nos Pix, mudar categorias e criar regras. Ele não apaga lançamentos, não muda valores e não move dinheiro. O que ele ler passa pela Anthropic, como qualquer conversa sua.</p>
+      </div>
+      <div className="card sec">
+        <h3>{status === "em uso" ? "Conectado" : "Como conectar"}</h3>
+        <div style={{ marginTop: 12 }}><ClaudeKeyForm url={`https://${site}/api/claude`} exists={status !== "nada"} /></div>
+        <details className="ajuda" open={status !== "em uso"}><summary>Passo a passo no Claude</summary><div><ClaudeSteps /></div></details>
+        {status !== "nada" && <form action={disconnectClaude} style={{ marginTop: 12 }}><PendingButton className="btn ghost sm neg" idle="Desconectar o Claude" busy="Desconectando…" /></form>}
+      </div>
+    </>
+  );
+}
+
 const BODY: Record<Section, () => React.ReactNode> = {
   perfil: () => <Perfil />,
   seguranca: () => <Seguranca />,
@@ -277,8 +298,12 @@ const BODY: Record<Section, () => React.ReactNode> = {
   categorias: () => <Categorias />,
   regras: () => <Regras />,
   ia: () => <Ia />,
+  claude: () => <Claude />,
   versao: () => <Suspense fallback={<p className="lbl">Procurando versão nova…</p>}><VersionCard /></Suspense>,
 };
+
+// Buscar um ano de extrato ou refazer todos os palpites pode demorar.
+export const maxDuration = 300;
 
 export default async function Secao({ params }: { params: Promise<{ secao: string }> }) {
   const { secao } = await params;

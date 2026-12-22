@@ -11,6 +11,7 @@ export const SECTIONS = [
   { id: "categorias", label: "Categorias", icon: "grid", group: "Dinheiro" },
   { id: "regras", label: "Regras aprendidas", icon: "check", group: "Dinheiro" },
   { id: "ia", label: "Inteligência artificial", icon: "spark", group: "Aplicativo" },
+  { id: "claude", label: "Conectar ao Claude", icon: "chat", group: "Aplicativo" },
   { id: "versao", label: "Versão", icon: "upload", group: "Aplicativo" },
 ] as const;
 export type Section = (typeof SECTIONS)[number]["id"];

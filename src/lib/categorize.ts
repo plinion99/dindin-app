@@ -26,13 +26,17 @@ export function suggestPattern(desc: string) {
   return words.slice(0, 2).join(" ");
 }
 
-export async function ruleFor(desc: string): Promise<number | null> {
+// Lê as regras uma vez e devolve quem confere cada descrição.
+export async function ruleMatcher() {
   const rules = await q<{ pattern: string; category_id: number }>(
     "select pattern, category_id from rules order by length(pattern) desc",
   );
-  const n = normalize(desc);
-  return rules.find((r) => n.includes(r.pattern))?.category_id ?? null;
+  return (desc: string): number | null => {
+    const n = normalize(desc);
+    return rules.find((r) => n.includes(r.pattern))?.category_id ?? null;
+  };
 }
+export const ruleFor = async (desc: string) => (await ruleMatcher())(desc);
 
 // Liga a transação a um vencimento aberto parecido (±6 dias, valor ±3%).
 export async function matchDue(txId: number, date: string, amount: number) {

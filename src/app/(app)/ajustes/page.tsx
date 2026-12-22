@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { getProfile } from "@/lib/profile";
+import { claudeStatus } from "@/lib/claude-key";
 import { emailWaiting, recoveryEmail } from "@/lib/recovery";
 import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
 import { aiBudget, getSetting } from "@/lib/settings";
@@ -15,8 +16,8 @@ async function UpdateHint() {
 }
 
 export default async function Ajustes() {
-  const [accounts, cats, rules, pluggy, budget, profile, ai, bank, since, recovery, waiting] = await Promise.all([
-    getAccounts(), getCategories(), getRules(), getPluggy(), aiBudget(), getProfile(), aiConfigured(), pluggyConfigured(), getSetting("pluggy_desde"), recoveryEmail(), emailWaiting(),
+  const [accounts, cats, rules, pluggy, budget, profile, ai, bank, since, recovery, waiting, claude] = await Promise.all([
+    getAccounts(), getCategories(), getRules(), getPluggy(), aiBudget(), getProfile(), aiConfigured(), pluggyConfigured(), getSetting("pluggy_desde"), recoveryEmail(), emailWaiting(), claudeStatus(),
   ]);
   const limits = cats.filter((c) => c.kind === "out" && c.budget_cents != null).length;
   const loose = pluggy.accounts.filter((a) => !a.account_id && !a.ignored).length;
@@ -40,6 +41,7 @@ export default async function Ajustes() {
         categorias: { text: count(cats.length, "categoria", "categorias") },
         regras: { text: rules.length ? count(rules.length, "regra", "regras") : "Nenhuma ainda" },
         ia: ai ? { text: `US$ ${usd(budget.spentUsd)} de US$ ${usd(budget.limitUsd)} este mês` } : { text: "Desligada" },
+        claude: { text: { nada: "Organize conversando com o seu Claude", criada: "Chave criada, falta colar no Claude", "em uso": "Conectado" }[claude] },
         versao: { text: <Suspense fallback={VERSION}><UpdateHint /></Suspense> },
       }} />
     </section>

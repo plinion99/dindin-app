@@ -11,6 +11,9 @@ import { getProfile, needsOnboarding } from "@/lib/profile";
 import { syncIfStale } from "@/lib/sync";
 import { inBackground } from "@/lib/db";
 
+// A primeira busca pode trazer um ano de extrato.
+export const maxDuration = 300;
+
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   if (await needsOnboarding()) redirect("/comecar");
   // Ao abrir o app, busca dados novos do banco depois de responder (não atrasa a tela).

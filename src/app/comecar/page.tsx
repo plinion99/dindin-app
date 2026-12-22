@@ -20,6 +20,9 @@ const Next = ({ to, label = "Continuar", quiet }: { to: number; label?: string; 
   <StepLink className={`btn ${quiet ? "ghost" : "lime"}`} to={to}>{label}</StepLink>
 );
 
+// A primeira busca pode trazer um ano de extrato.
+export const maxDuration = 300;
+
 export default async function Comecar({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const step = await onboardingStep();
   if (step === null) redirect("/");

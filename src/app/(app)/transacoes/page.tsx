@@ -1,11 +1,12 @@
 import Form from "next/form";
 import Link from "next/link";
 import { Icon } from "@/components/Icons";
-import { getCategories, getReviewGroups, getTags, getTransactions, searchTotals, type Category, type Tag, type Tx, type TxFilter, type TxSearch } from "@/lib/data";
+import { getCategories, getReviewGroups, guessCount, reviewCount, getTags, getTransactions, searchTotals, type Category, type Tag, type Tx, type TxFilter, type TxSearch } from "@/lib/data";
+import { PendingButton } from "@/components/PluggyForms";
 import { suggestPattern } from "@/lib/categorize";
 import { isCompany } from "@/lib/guess";
 import { dayMonth, fmt } from "@/lib/money";
-import { confirmGroup, confirmTransaction, deleteTransaction, guessNow, renameTransaction, reopenTransaction } from "@/app/actions";
+import { confirmGroup, confirmGuesses, confirmTransaction, deleteTransaction, guessNow, renameTransaction, reopenTransaction } from "@/app/actions";
 
 const SOURCE: Record<string, string> = { banco: "palpite do banco", nome: "palpite pelo nome", ia: "palpite da IA" };
 
@@ -113,6 +114,9 @@ type Params = { n?: string; f?: string; q?: string; cat?: string; de?: string; a
 const isDay = (d?: string) => !!d && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) && new Date(d + "T12:00:00Z").toISOString().startsWith(d);
 const fullDay = (d: string) => `${dayMonth(d)}/${d.slice(2, 4)}`;
 
+// Buscar um ano de extrato ou refazer todos os palpites pode demorar.
+export const maxDuration = 300;
+
 export default async function Transacoes({ searchParams }: { searchParams: Promise<Params> }) {
   const sp = await searchParams;
   const asked = sp.f as F | undefined;
@@ -128,12 +132,14 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
   const rows = Number(sp.n);
   const limit = Number.isInteger(rows) && rows > PAGE ? Math.min(rows, 500) : PAGE;
 
-  const [txs, cats, tags, allGroups, totals] = await Promise.all([
+  const [txs, cats, tags, allGroups, totals, waiting, guesses] = await Promise.all([
     getTransactions(base, search),
     getCategories(),
     getTags(),
     grouped ? getReviewGroups() : Promise.resolve([]),
     searchTotals(base, search),
+    reviewCount(),
+    guessCount(),
   ]);
   // Na busca por destinatário, o grupo aparece inteiro se algum lançamento dele bater.
   const hit = new Set(txs.map((t) => t.id));
@@ -191,10 +197,20 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
           <Link href={href(filter, false)}>Limpar</Link>
         </div>
       )}
+      {(filter === "review" || grouped) && !searching && guesses > 0 && (
+        <div className="card" style={{ marginBottom: 14 }}>
+          <h3>{guesses} de {waiting} já têm palpite</h3>
+          <p className="lbl" style={{ fontSize: 14, margin: "6px 0 12px" }}>Olhe por destinatário, corrija o que estiver errado e aceite o resto de uma vez. Dá para mudar depois, em Todas.</p>
+          <div className="inline">
+            <form action={confirmGuesses}><PendingButton className="btn lime" idle={guesses === 1 ? "Aceitar o palpite" : `Aceitar os ${guesses} palpites`} busy="Aceitando…" /></form>
+            {!grouped && <Link className="btn" href={href("grupos", false)}>Ver por destinatário</Link>}
+          </div>
+        </div>
+      )}
       {(filter === "review" || grouped) && txs.length > 0 && (
-        <form action={guessNow} className="inline" style={{ marginBottom: 12 }}>
-          <button className="btn ghost sm"><Icon n="check" size={16} /> Refazer palpites</button>
-        </form>
+        <div className="inline" style={{ marginBottom: 12 }}>
+          <form action={guessNow}><PendingButton className="btn ghost sm" idle="Refazer palpites" busy="Refazendo…" /></form>
+        </div>
       )}
 
       {grouped ? (

@@ -108,3 +108,32 @@ export const EmailSteps = () => (
     <li>Escreva aqui o mesmo e-mail da conta do Resend e cole a chave.</li>
   </ol>
 );
+
+// Os campos já vão preenchidos pelo endereço; falta escolher o repositório, que o GitHub não deixa preencher.
+const GITHUB_KEY = `https://github.com/settings/personal-access-tokens/new?${new URLSearchParams({ name: "Din Din", description: "Atualizar o meu Din Din", expires_in: "none", contents: "write" })}`;
+export const GithubSteps = ({ repo }: { repo: string }) => (
+  <>
+    <ol className="steps">
+      <li>Abra a página de chaves do GitHub, com a mesma conta em que você copiou o Din Din. O nome e a permissão já vêm preenchidos.
+        <Go href={GITHUB_KEY}>Criar a chave no GitHub</Go></li>
+      <li>Em <b>Repository access</b>, escolha <b>Only select repositories</b> e marque <b>{repo}</b>. Assim a chave só alcança o seu Din Din.</li>
+      <li>Vá até o fim da página e clique em <b>Generate token</b>. Se pedir confirmação, clique de novo.</li>
+      <li>Copie o código, que começa com <b>github_pat_</b>, e cole aqui. Ele só aparece uma vez.</li>
+    </ol>
+    <Help q="O que essa chave pode fazer?">Mudar o código da sua cópia do Din Din, e só dela. Não alcança seus dados nem seus bancos. Fica guardada com criptografia, e você pode apagar no GitHub quando quiser.</Help>
+  </>
+);
+
+export const ClaudeSteps = () => (
+  <>
+    <ol className="steps">
+      <li>Abra os conectores do Claude, pelo computador. Clique em <b>+ Add</b> e em <b>Add custom connector</b>.
+        <Go href="https://claude.ai/customize/connectors">Abrir os conectores</Go></li>
+      <li>Cole o <b>Endereço</b> daqui e clique em <b>Continue</b>. Se pedir um nome, escreva “Din Din”.</li>
+      <li>Em <b>Sign-in method</b>, escolha <b>API key</b>. Cole a <b>Chave</b> daqui e, em <b>Send as</b>, escolha <b>Authorization: Bearer</b>.</li>
+      <li>Clique em <b>Add</b>.</li>
+      <li>Abra uma conversa nova. No botão <b>+</b>, em <b>Connectors</b>, deixe o Din Din ligado e peça: “Organize os lançamentos pendentes do meu Din Din e me pergunte o que tiver dúvida”.</li>
+    </ol>
+    <Help q="Não acho essas opções">Os nomes podem aparecer em português, dependendo do idioma do seu Claude. Num plano Team ou Enterprise, só o dono da conta consegue adicionar. No plano grátis cabe um conector só.</Help>
+  </>
+);

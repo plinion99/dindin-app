@@ -510,3 +510,5 @@ details.add.top { margin: 0 0 14px; }
 .txform .opts > :not(summary) { width: 100%; margin-top: 8px; }
 .txform .opts > .btn { width: auto; }
 .settings details.edit:not([open]) > summary { margin-right: -14px; }
+.copy{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}
+.copy .f{flex:1;min-width:0}

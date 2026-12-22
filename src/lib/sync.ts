@@ -81,7 +81,7 @@ export async function syncItem(itemId: string): Promise<SyncReport> {
     const inv = await syncInvestments(itemId);
     await markOwnTransfers();
     // Palpite de categoria para o que chegou sem regra (a IA só roda se houver chave configurada).
-    await guessPending().catch(() => null);
+    await guessPending().catch((e) => console.error("Palpites falharam:", (e as Error).message));
     await q("update pluggy_items set last_sync_at = now(), last_error = null where item_id = $1", [itemId]);
     const pending = accounts.length - linked.length;
     const msg = linked.length
@@ -161,10 +161,11 @@ export async function markOwnTransfers() {
   const used = new Set<number>();
   const ids: number[] = [];
   const dayDiff = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / 864e5;
+  const byAmount = Map.groupBy(ins, (i) => i.amount_cents);
   for (const o of outs) {
     // Cada entrada só pode formar par com uma saída: a mais próxima na data.
-    const best = ins
-      .filter((i) => !used.has(i.id) && i.amount_cents === -o.amount_cents && i.account_id !== o.account_id && dayDiff(i.date, o.date) <= 2)
+    const best = (byAmount.get(-o.amount_cents) ?? [])
+      .filter((i) => !used.has(i.id) && i.account_id !== o.account_id && dayDiff(i.date, o.date) <= 2)
       .sort((x, y) => dayDiff(x.date, o.date) - dayDiff(y.date, o.date))[0];
     if (best) {
       used.add(best.id);

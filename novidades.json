@@ -1,5 +1,16 @@
 [
   {
+    "versao": "1.2.0",
+    "data": "2026-12-22",
+    "itens": [
+      "Atualizar pelo próprio app, com um botão. Na primeira vez, ele pede uma chave do GitHub",
+      "Conectar o Din Din ao seu Claude, para organizar os lançamentos conversando",
+      "Palpites de categoria melhores, com mais lojas, pagamento de fatura e transferências entre as suas contas",
+      "Aceitar todos os palpites de uma vez, em Transações",
+      "Trazer 12 meses de extrato ficou bem mais rápido"
+    ]
+  },
+  {
     "versao": "1.1.2",
     "data": "2026-12-22",
     "itens": [

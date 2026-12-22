@@ -5,12 +5,13 @@ import { getSetting, setSetting } from "./settings";
 // Chaves coladas no app (Pluggy, IA) ficam no banco, criptografadas com AES-256-GCM.
 // A chave da criptografia sai do SESSION_SECRET, que só existe no servidor: quem ler o banco não abre nada.
 // Se o SESSION_SECRET mudar, elas deixam de abrir e o app pede para colar de novo.
-export type SecretName = "pluggy_client_id" | "pluggy_client_secret" | "anthropic_api_key" | "resend_api_key";
+export type SecretName = "pluggy_client_id" | "pluggy_client_secret" | "anthropic_api_key" | "resend_api_key" | "github_token";
 const ENV: Record<SecretName, string> = {
   pluggy_client_id: "PLUGGY_CLIENT_ID",
   pluggy_client_secret: "PLUGGY_CLIENT_SECRET",
   anthropic_api_key: "ANTHROPIC_API_KEY",
   resend_api_key: "RESEND_API_KEY",
+  github_token: "DINDIN_GITHUB_TOKEN",
 };
 
 function key() {

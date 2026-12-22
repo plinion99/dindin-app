@@ -1,15 +1,14 @@
 import { dismissUpdate } from "@/app/actions";
+import { UpdateForm } from "./UpdateForm";
 import { getSetting } from "@/lib/settings";
 import { checkUpdate, VERSION, type Update } from "@/lib/version";
 
 const Body = ({ u }: { u: Update }) => (
   <>
     <ul className="news">{u.items.map((i) => <li key={i}>{i}</li>)}</ul>
-    {u.url ? (
-      <p className="lbl" style={{ fontSize: 14 }}>No GitHub, toque em <b>Sync fork</b> e depois em <b>Update branch</b>. Em alguns minutos a versão nova entra no ar, com os seus dados no lugar.</p>
-    ) : (
-      <p className="lbl" style={{ fontSize: 14 }}>Para atualizar, abra a sua cópia do Din Din no GitHub, toque em <b>Sync fork</b> e depois em <b>Update branch</b>.</p>
-    )}
+    {!u.repo && <p className="lbl" style={{ fontSize: 14 }}>Para atualizar, abra a sua cópia do Din Din no GitHub, toque em <b>Sync fork</b> e depois em <b>Update branch</b>.</p>}
+    {u.repo && <UpdateForm hasKey={u.hasKey} repo={u.repo} version={VERSION} />}
+    {u.url && <p className="hint">Se preferir, atualize pelo <a href={u.url} target="_blank" rel="noreferrer">GitHub</a>: <b>Sync fork</b> e depois <b>Update branch</b>.</p>}
   </>
 );
 
@@ -22,7 +21,6 @@ export async function UpdateNotice() {
       <h3>Tem novidade no Din Din</h3>
       <Body u={u} />
       <div className="inline">
-        {u.url && <a className="btn lime" href={u.url} target="_blank" rel="noreferrer">Atualizar</a>}
         <form action={dismissUpdate}><input type="hidden" name="versao" value={u.version} /><button className="btn ghost">Agora não</button></form>
       </div>
     </div>
@@ -38,7 +36,6 @@ export async function VersionCard() {
         <>
           <p className="lbl" style={{ fontSize: 14, marginTop: 6 }}>A versão {u.version} já saiu:</p>
           <Body u={u} />
-          {u.url && <a className="btn lime sm" href={u.url} target="_blank" rel="noreferrer">Atualizar</a>}
         </>
       ) : <p className="lbl" style={{ fontSize: 14, marginTop: 6 }}>Nenhuma versão nova encontrada.</p>}
     </div>

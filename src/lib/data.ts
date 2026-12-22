@@ -139,6 +139,11 @@ export async function reviewCount() {
   return r?.n ?? 0;
 }
 
+// Quanto do que falta revisar já tem um palpite.
+export async function guessCount() {
+  return (await one<{ n: number }>("select count(*)::int as n from transactions where status = 'review' and category_id is not null and guess_source is not null"))?.n ?? 0;
+}
+
 // Gasto e entrada do mês, sem transferências entre contas próprias.
 export async function monthTotals(ym: string) {
   const r = await one<{ inc: number; out: number }>(

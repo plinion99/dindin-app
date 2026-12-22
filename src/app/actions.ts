@@ -17,6 +17,8 @@ import { guessPending } from "@/lib/guess";
 import { createBill } from "@/lib/bills";
 import { decideProposal } from "@/lib/advisor-tools";
 import { setSetting } from "@/lib/settings";
+import { newClaudeKey, removeClaudeKey } from "@/lib/claude-key";
+import { applyUpdate } from "@/lib/version";
 import { answer, type Answer } from "@/lib/ask";
 import type { Query } from "@/lib/ask-parse";
 
@@ -494,6 +496,13 @@ export async function guessNow() {
   done();
 }
 
+// Aceita de uma vez todos os palpites. O que ficou sem palpite continua esperando.
+export async function confirmGuesses() {
+  await requireUser();
+  await q("update transactions set status = 'ok', guess_source = null where status = 'review' and category_id is not null and guess_source is not null");
+  done();
+}
+
 // Confirma de uma vez vários lançamentos para o mesmo destinatário.
 export async function confirmGroup(f: FormData) {
   await requireUser();
@@ -601,6 +610,23 @@ export async function saveAiKey(_: unknown, f: FormData): Promise<SyncResult> {
   await setSecret("anthropic_api_key", key);
   done();
   return { ok: true, message: "Chave conferida e guardada." };
+}
+
+// A tela não é recarregada aqui: a chave precisa continuar visível para ser copiada.
+export async function createClaudeKey(): Promise<{ key: string }> {
+  await requireUser();
+  return { key: await newClaudeKey() };
+}
+export async function disconnectClaude() {
+  await requireUser();
+  await removeClaudeKey();
+  done();
+}
+
+export type UpdateResult = { ok: boolean; message: string; badKey?: boolean } | null;
+export async function updateNow(_: unknown, f: FormData): Promise<UpdateResult> {
+  await requireUser();
+  return applyUpdate(str(f, "chave") || undefined);
 }
 
 export async function dismissUpdate(f: FormData) {
