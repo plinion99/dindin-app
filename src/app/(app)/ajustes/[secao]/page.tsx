@@ -8,7 +8,7 @@ import { ChangePasswordForm, LogoutAllForm, RecoveryForm } from "@/components/Ac
 import { Icon } from "@/components/Icons";
 import { AiKeyForm, PluggyKeysForm } from "@/components/KeyForms";
 import { AddItemForm, PendingButton, SyncButton } from "@/components/PluggyForms";
-import { ItemSteps, KeySteps } from "@/components/PluggySteps";
+import { AiSteps, ItemSteps, KeySteps, SecretSteps } from "@/components/Steps";
 import { VersionCard } from "@/components/UpdateNotice";
 import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { getSession } from "@/lib/gate";
@@ -121,7 +121,7 @@ async function Bancos() {
               <AddItemForm />
             </details>
             {expiring && <p className="msg err">As chaves da Pluggy vencem por volta de {new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeZone: "America/Sao_Paulo" }).format(expires!)}. Gere um novo Client Secret na Pluggy e cole aqui.</p>}
-            <details className="add" open={expiring}><summary className="btn sm">Trocar as chaves da Pluggy</summary><PluggyKeysForm /></details>
+            <details className="add" open={expiring}><summary className="btn sm">Trocar as chaves da Pluggy</summary><SecretSteps /><PluggyKeysForm /></details>
           </>
         )}
       </div>
@@ -263,7 +263,7 @@ async function Ia() {
           <label className="chk"><input type="checkbox" name="categorias" defaultChecked={autoGuess} />Usar IA para categorizar lojas novas (gasta sem você pedir)</label>
           <div><button className="btn">Salvar</button></div>
         </form>
-        <details className="add" open={!ai}><summary className="btn sm">{ai ? "Trocar a chave" : "Colar a chave"}</summary><AiKeyForm /></details>
+        <details className="add" open={!ai}><summary className="btn sm">{ai ? "Trocar a chave" : "Colar a chave"}</summary><AiSteps /><AiKeyForm /></details>
       </div>
   );
 }

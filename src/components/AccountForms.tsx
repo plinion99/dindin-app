@@ -1,20 +1,13 @@
 "use client";
 import { useActionState, useState } from "react";
 import { changePassword, confirmRecovery, logoutAll, resendRecovery, saveRecovery, type Step } from "@/app/account-actions";
+import { EmailSteps } from "@/components/Steps";
 
 export const Note = ({ state }: { state: Step }) =>
   state?.message ? <p className={`msg wide ${state.ok ? "ok" : "err"}`} role="status">{state.message}</p> : null;
 
 export const CodeField = (props: { value?: string; onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void }) => (
   <label className="f">Código de 8 números<input name="codigo" inputMode="numeric" autoComplete="one-time-code" required maxLength={12} placeholder="0000 0000" {...props} /></label>
-);
-
-const EmailSteps = () => (
-  <ol className="steps">
-    <li>Crie uma conta grátis no <a href="https://resend.com/signup" target="_blank" rel="noreferrer">Resend</a>, o serviço que envia o código, usando o seu e-mail pessoal.</li>
-    <li>Abra <a href="https://resend.com/api-keys" target="_blank" rel="noreferrer">API Keys</a>, crie uma chave com a permissão <b>Sending access</b> e copie.</li>
-    <li>Escreva aqui o mesmo e-mail e cole a chave.</li>
-  </ol>
 );
 
 // `waiting` vem do servidor: o e-mail que já recebeu um código. Assim o campo continua na tela mesmo se a página recarregar.

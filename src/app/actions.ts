@@ -10,7 +10,7 @@ import { parseStatement } from "@/lib/importers";
 import { describe, dropKnown, ingest } from "@/lib/ingest";
 import Anthropic from "@anthropic-ai/sdk";
 import { login as pluggyLogin } from "@/lib/pluggy";
-import { applyCategories, applyPj, OUT_CATEGORIES, toPj } from "@/lib/profile";
+import { applyCategories, applyPj, getProfile, OUT_CATEGORIES, toPj } from "@/lib/profile";
 import { pluggyConfigured, setSecret } from "@/lib/secrets";
 import { fixDates, syncAll, syncItem } from "@/lib/sync";
 import { guessPending } from "@/lib/guess";
@@ -418,7 +418,7 @@ export async function addPluggyItem(_: unknown, f: FormData): Promise<SyncResult
   await requireUser();
   if (!(await pluggyConfigured())) return { ok: false, message: "Antes, cole as chaves da Pluggy." };
   const itemId = str(f, "item").replace(/[^0-9a-f-]/gi, "");
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) return { ok: false, message: "Esse itemId não parece certo. Ele tem o formato 1a2b3c4d-…" };
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) return { ok: false, message: "Esse itemId não parece certo. Copie o código inteiro, no formato 1a2b3c4d-5e6f-…" };
   const months = Math.min(12, Math.max(1, num(f, "meses") ?? 3));
   const [y, m, d] = today().split("-").map(Number);
   const from = new Date(Date.UTC(y, m - 1 - months, d)).toISOString().slice(0, 10);
@@ -427,6 +427,8 @@ export async function addPluggyItem(_: unknown, f: FormData): Promise<SyncResult
     [itemId, str(f, "nome") || "Banco", from],
   );
   const r = await syncItem(itemId);
+  // Código errado não vira um banco com erro na lista.
+  if (!r.ok) await q("delete from pluggy_items i where item_id = $1 and not exists (select 1 from pluggy_accounts a where a.item_id = i.item_id)", [itemId]);
   done();
   return { ok: r.ok, message: r.message };
 }
@@ -562,8 +564,10 @@ export async function saveAiSettings(f: FormData) {
 // ---------- perfil e chaves ----------
 export async function saveProfile(f: FormData) {
   await requireUser();
-  await setSetting("nome", str(f, "nome").slice(0, 40) || null);
-  await setSetting("pj", toPj(str(f, "pj")));
+  await Promise.all([
+    setSetting("nome", str(f, "nome").slice(0, 40) || null),
+    setSetting("pj", toPj(str(f, "pj"))),
+  ]);
   done();
 }
 
@@ -608,9 +612,8 @@ export async function dismissUpdate(f: FormData) {
 // ---------- primeiros passos ----------
 export async function startProfile(f: FormData) {
   await requireUser();
-  await setSetting("onboarding", "andamento");
-  await saveProfile(f);
-  await applyPj(toPj(str(f, "pj")));
+  await Promise.all([saveProfile(f), applyPj(toPj(str(f, "pj")))]);
+  await setSetting("onboarding", "2");
   redirect("/comecar?p=2");
 }
 
@@ -619,7 +622,8 @@ export async function startCategories(f: FormData) {
   const keep = new Set(f.getAll("cat").map(String));
   await applyCategories(new Set(OUT_CATEGORIES.map((c) => c.key).filter((k) => keep.has(k))));
   // Categoria que voltou nasce com o nome de fábrica: acerta de novo conforme a pessoa ter PJ ou não.
-  await applyPj(toPj((await one<{ value: string }>("select value from settings where key = 'pj'"))?.value ?? "nao"));
+  await applyPj((await getProfile()).pj);
+  await setSetting("onboarding", "3");
   done();
   redirect("/comecar?p=3");
 }

@@ -47,7 +47,7 @@ export async function getSecret(name: SecretName) {
 }
 
 export const aiConfigured = async () => !!(await getSecret("anthropic_api_key"));
-export const pluggyConfigured = async () => !!((await getSecret("pluggy_client_id")) && (await getSecret("pluggy_client_secret")));
+export const pluggyConfigured = async () => (await Promise.all([getSecret("pluggy_client_id"), getSecret("pluggy_client_secret")])).every(Boolean);
 
 export async function setSecret(name: SecretName, value: string | null) {
   await setSetting(`segredo_${name}`, value ? encrypt(value, name) : null);

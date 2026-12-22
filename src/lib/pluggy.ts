@@ -29,7 +29,7 @@ export async function login(clientId: string, clientSecret: string) {
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
     if (body?.codeDescription === "CLIENT_SECRET_EXPIRED") throw new Error("A chave secreta da Pluggy venceu (dura 180 dias). Gere outra no painel da Pluggy.");
-    throw new Error(`A Pluggy recusou as credenciais (${res.status}). Confira o Client ID e o Client Secret.`);
+    throw new Error(`A Pluggy não aceitou os códigos (${res.status}). Copie de novo o Client ID e o Client Secret, inteiros.`);
   }
   const { apiKey: key } = (await res.json()) as { apiKey: string };
   return key;
@@ -41,7 +41,7 @@ async function get<T>(path: string): Promise<T> {
     cache: "no-store",
     signal: AbortSignal.timeout(20000),
   });
-  if (res.status === 404) throw new Error("A Pluggy não encontrou essa conexão. Confira o itemId.");
+  if (res.status === 404) throw new Error("A Pluggy não encontrou esse banco. Copie o itemId em Acesso via API › Conexões na API. O Client ID e o ID da Carteira não funcionam aqui.");
   if (!res.ok) throw new Error(`Erro da Pluggy (${res.status}) em ${path.split("?")[0]}.`);
   return (await res.json()) as T;
 }

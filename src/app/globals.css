@@ -407,7 +407,28 @@ main { padding-top: max(24px, calc(env(safe-area-inset-top) + 12px)); }
 .start details > summary h3 { display: inline; }
 .stack { display: grid; gap: 16px; }
 .steps { margin: 12px 0 18px; padding-left: 22px; display: grid; gap: 8px; }
-.steps a { color: var(--link); font-weight: 600; }
+.steps a:not(.btn), .ajuda a { color: var(--link); font-weight: 600; }
+.steps .ir { margin: 8px 0 2px; }
+.steps > li::marker { font-weight: 700; }
+.tip { font-size: 15px; margin: 10px 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--s2); }
+.okif { margin: 0 0 14px; padding-left: 12px; border-left: 3px solid var(--lime); font-size: 15px; }
+.parte { border-top: 1px solid var(--line); padding: 14px 0; }
+.parte > summary { cursor: pointer; font-weight: 600; font-size: 17px; }
+.parte > summary span { display: inline-block; margin-right: 8px; padding: 2px 10px; border-radius: 99px; background: var(--s3); font-size: 13px; }
+.parte[open] > summary span { background: var(--lime); color: var(--on-lime); }
+.ajuda { margin-top: 8px; font-size: 15px; }
+.ajuda > summary { cursor: pointer; color: var(--mute); padding: 4px 0; }
+.ajuda > div { padding: 4px 0 8px 16px; }
+:is(.ajuda, .parte) + .form { margin-top: 14px; }
+.tela { margin: 10px 0 4px; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; font-size: 14px; max-width: 420px; }
+.tela .u { padding: 7px 14px; background: var(--s3); color: var(--mute); font-size: 13px; }
+.tela .c { display: grid; gap: 8px; justify-items: start; padding: 14px; background: var(--s2); }
+.tela small { color: var(--mute); font-size: 13px; }
+.tela .i { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--s1); }
+.tela .l { width: 100%; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; }
+.tela .b { padding: 6px 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--s1); font-weight: 600; }
+.tela .i.x { border: 2px solid var(--lime); }
+.tela .b.x { background: var(--lime); color: var(--on-lime); border-color: transparent; }
 .it.pick { cursor: pointer; flex-wrap: nowrap; }
 .it.pick input { flex: none; padding: 0; }
 .start .hint { font-size: 14px; margin-top: 12px; }

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { addAccount, finishOnboarding, startCategories, startProfile } from "@/app/actions";
 import { AiKeyForm, BringAccountsForm, PluggyKeysForm } from "@/components/KeyForms";
@@ -6,33 +5,35 @@ import { Wordmark } from "@/components/Logo";
 import { PinGuard } from "@/components/PinGuard";
 import { RecoveryForm } from "@/components/AccountForms";
 import { emailWaiting, recoveryEmail } from "@/lib/recovery";
-import { AddItemForm } from "@/components/PluggyForms";
-import { ItemSteps, KeySteps } from "@/components/PluggySteps";
+import { AddItemForm, PendingButton } from "@/components/PluggyForms";
+import { StepLink } from "@/components/StepLink";
+import { AiSteps, ItemSteps, KeySteps } from "@/components/Steps";
 import { getAccounts, getPluggy } from "@/lib/data";
 import { fmt } from "@/lib/money";
-import { chosenCategories, getProfile, needsOnboarding, OUT_CATEGORIES, PJ } from "@/lib/profile";
+import { chosenCategories, getProfile, onboardingStep, OUT_CATEGORIES, PJ } from "@/lib/profile";
 import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
-import { getSetting } from "@/lib/settings";
 
 export const metadata = { title: "Primeiros passos · Din Din" };
 const LAST = 7;
 
 const Next = ({ to, label = "Continuar", quiet }: { to: number; label?: string; quiet?: boolean }) => (
-  <Link className={`btn ${quiet ? "ghost" : "lime"}`} href={`/comecar?p=${to}`}>{label}</Link>
+  <StepLink className={`btn ${quiet ? "ghost" : "lime"}`} to={to}>{label}</StepLink>
 );
 
 export default async function Comecar({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
-  if (!(await needsOnboarding())) redirect("/");
+  const step = await onboardingStep();
+  if (step === null) redirect("/");
   const asked = Number((await searchParams).p);
   // Os outros passos dependem do primeiro.
-  const started = !!(await getSetting("onboarding"));
-  const p = started && Number.isInteger(asked) && asked >= 1 && asked <= LAST ? asked : started && (await emailWaiting()) ? 6 : 1;
+  const started = step > 1;
+  // Quem reabre o app sem dizer o passo continua de onde parou.
+  const p = started && Number.isInteger(asked) && asked >= 1 && asked <= LAST ? asked : started && (await emailWaiting()) ? 6 : step;
   return (
     <><PinGuard /><main className="start">
       <div className="ttl"><Wordmark width={120} /><span className="lbl">Passo {p} de {LAST}</span></div>
       <div className="prog" role="progressbar" aria-label="Progresso" aria-valuemin={1} aria-valuemax={LAST} aria-valuenow={p}><i style={{ width: `${(p / LAST) * 100}%` }} /></div>
       {p === 1 ? <You /> : p === 2 ? <Categories /> : p === 3 ? <Bank /> : p === 4 ? <Accounts /> : p === 5 ? <Ai /> : p === 6 ? <Recovery /> : <Ready />}
-      {p > 1 && <p className="back"><Link href={`/comecar?p=${p - 1}`}>Voltar</Link></p>}
+      {p > 1 && <p className="back"><StepLink to={p - 1}>Voltar</StepLink></p>}
     </main></>
   );
 }
@@ -48,7 +49,7 @@ async function You() {
         <label className="f">Você recebe por uma empresa sua (PJ)?
           <select name="pj" defaultValue={pj}>{PJ.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </label>
-        <div><button className="btn lime">Continuar</button></div>
+        <div><PendingButton className="btn lime" idle="Continuar" busy="Salvando…" /></div>
       </form>
     </section>
   );
@@ -69,7 +70,7 @@ async function Categories() {
             </label>
           ))}
         </div>
-        <button className="btn lime" style={{ marginTop: 12 }}>Continuar</button>
+        <div style={{ marginTop: 12 }}><PendingButton className="btn lime" idle="Continuar" busy="Salvando…" /></div>
       </form>
     </section>
   );
@@ -86,7 +87,7 @@ async function Bank() {
       <p className="sub">A Pluggy lê suas contas pelo Open Finance. É grátis para ver os seus próprios dados, e ela só lê: não movimenta dinheiro.</p>
       {!ready ? (
         <div className="card">
-          <h3>1. Criar seu acesso na Pluggy</h3>
+          <h3>Primeiro, a Pluggy</h3>
           <KeySteps />
           <PluggyKeysForm />
         </div>
@@ -108,7 +109,7 @@ async function Bank() {
             </div>
           )}
           <details className="card" open={!linked.length}>
-            <summary><h3>{linked.length ? "Conectar outro banco" : "2. Conectar o banco"}</h3></summary>
+            <summary><h3>{linked.length ? "Conectar outro banco" : "Agora, o código do banco"}</h3></summary>
             <ItemSteps />
             <AddItemForm />
           </details>
@@ -142,7 +143,7 @@ async function Accounts() {
           </label>
           {pj !== "nao" && <label className="f">Titular<select name="titular"><option>PF</option><option>PJ</option></select></label>}
           <label className="f">Saldo de hoje<input name="inicial" inputMode="decimal" placeholder="0,00" /></label>
-          <div><button className="btn pri">Adicionar</button></div>
+          <div><PendingButton className="btn pri" idle="Adicionar" busy="Adicionando…" /></div>
         </form>
       </details>
       <div className="inline go">{accounts.length > 0 && <Next to={5} />}</div>
@@ -159,10 +160,7 @@ async function Ai() {
       <div className="card">
         {ready ? <p className="pos">A chave está guardada. O consultor está pronto.</p> : (
           <>
-            <ol className="steps">
-              <li>Crie uma conta no <a href="https://platform.claude.com" target="_blank" rel="noreferrer">Console da Claude</a> e coloque créditos. É pago por uso e separado da assinatura do Claude.</li>
-              <li>Em API Keys, crie uma chave e cole aqui.</li>
-            </ol>
+            <AiSteps />
             <AiKeyForm />
             <p className="lbl hint">O app só gasta quando você manda mensagem, e para em US$ 5 por mês. Você muda esse limite em Ajustes. Ao usar o consultor, os números da pergunta vão para a Anthropic.</p>
           </>
@@ -198,7 +196,7 @@ async function Ready() {
         <div className="card"><h3>iPhone</h3><ol className="steps"><li>Abra este endereço no Safari.</li><li>Toque em Compartilhar.</li><li>Escolha Adicionar à Tela de Início.</li></ol></div>
         <div className="card"><h3>Android</h3><ol className="steps"><li>Abra este endereço no Chrome.</li><li>Toque no menu de três pontos.</li><li>Escolha Adicionar à tela inicial.</li></ol></div>
       </div>
-      <form action={finishOnboarding} className="go"><button className="btn lime">Abrir o Din Din</button></form>
+      <form action={finishOnboarding} className="go"><PendingButton className="btn lime" idle="Abrir o Din Din" busy="Abrindo…" /></form>
     </section>
   );
 }

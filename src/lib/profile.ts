@@ -22,10 +22,15 @@ export async function getProfile(): Promise<{ name: string | null; pj: Pj }> {
 }
 
 // Quem já tem contas e nunca passou pelo onboarding já usava o app: segue direto.
-export async function needsOnboarding() {
+export const needsOnboarding = async () => (await onboardingStep()) !== null;
+
+// Em que passo a pessoa está (1 = ainda não começou), ou null se já terminou.
+export async function onboardingStep(): Promise<number | null> {
   const state = await getSetting("onboarding");
-  if (state) return state !== "feito";
-  return !(await one("select 1 from accounts limit 1"));
+  if (state === "feito") return null;
+  // Versões antigas guardavam só "andamento", depois de salvar o nome.
+  if (state) return Number(state) || 2;
+  return (await one("select 1 from accounts limit 1")) ? null : 1;
 }
 
 // Categorias de fábrica. key é o nome que os palpites procuram; o nome mostrado pode mudar.
@@ -53,34 +58,36 @@ export async function chosenCategories() {
 const UNUSED = `not exists (select 1 from transactions t where t.category_id = c.id)
   and not exists (select 1 from rules r where r.category_id = c.id)`;
 
+// Cada consulta é uma ida ao banco, que pode estar longe: tudo vai em poucas, e não uma por categoria.
 export async function applyCategories(keep: Set<string>) {
-  for (const [i, c] of OUT_CATEGORIES.entries()) {
-    if (keep.has(c.key)) {
-      await q(
-        `insert into categories(name, key, kind, sort) select $1, $1, 'out', $2
-         where not exists (select 1 from categories where key = $1 or name = $1) on conflict (name) do nothing`,
-        [c.key, i],
-      );
-    } else await q(`delete from categories c where c.key = $1 and c.kind = 'out' and ${UNUSED}`, [c.key]);
-  }
+  const list = JSON.stringify(OUT_CATEGORIES.map((c, sort) => ({ key: c.key, sort, keep: keep.has(c.key) })));
+  const picked = "jsonb_to_recordset($1::text::jsonb) as p(key text, sort int, keep boolean)";
+  await Promise.all([
+    q(
+      `insert into categories(name, key, kind, sort) select p.key, p.key, 'out', p.sort from ${picked}
+       where p.keep and not exists (select 1 from categories c where c.key = p.key or c.name = p.key) on conflict (name) do nothing`,
+      [list],
+    ),
+    q(`delete from categories c using ${picked} where not p.keep and c.key = p.key and c.kind = 'out' and ${UNUSED}`, [list]),
+  ]);
 }
 
 // Sem PJ, os nomes que falam de PJ viram nomes comuns e as categorias de freela saem.
 export async function applyPj(pj: Pj) {
   const has = pj !== "nao";
-  for (const [key, plain] of [["Contrato PJ", "Salário"], ["Impostos e PJ", "Impostos e taxas"]]) {
-    await q(
-      `update categories set name = $2 where key = $1 and name = $3 and not exists (select 1 from categories where name = $2)`,
-      has ? [key, key, plain] : [key, plain, key],
-    );
-  }
-  for (const [i, key] of ["Freela pontual", "Freela recorrente"].entries()) {
-    if (has) {
-      await q(
-        `insert into categories(name, key, kind, sort) select $1, $1, 'in', $2
-         where not exists (select 1 from categories where key = $1 or name = $1)`,
-        [key, 13 + i],
-      );
-    } else await q(`delete from categories c where c.key = $1 and ${UNUSED}`, [key]);
-  }
+  await Promise.all([
+    ...[["Contrato PJ", "Salário"], ["Impostos e PJ", "Impostos e taxas"]].map(([key, plain]) =>
+      q(
+        `update categories set name = $2 where key = $1 and name = $3 and not exists (select 1 from categories where name = $2)`,
+        has ? [key, key, plain] : [key, plain, key],
+      ),
+    ),
+    has
+      ? q(
+          `insert into categories(name, key, kind, sort) select p.key, p.key, 'in', p.sort
+           from (values ('Freela pontual', 13), ('Freela recorrente', 14)) p(key, sort)
+           where not exists (select 1 from categories c where c.key = p.key or c.name = p.key) on conflict (name) do nothing`,
+        )
+      : q(`delete from categories c where c.key in ('Freela pontual', 'Freela recorrente') and ${UNUSED}`),
+  ]);
 }

@@ -1,14 +1,17 @@
 "use client";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { addPluggyItem, syncNow, type SyncResult } from "@/app/actions";
 
 export function AddItemForm() {
   const [state, action, pending] = useActionState<SyncResult, FormData>(addPluggyItem, null);
+  // Guarda o texto: se der erro, não precisa colar de novo.
+  const [name, setName] = useState("");
+  const [item, setItem] = useState("");
   return (
     <form action={action} className="form">
-      <label className="f">Nome<input name="nome" placeholder="Nubank" required /></label>
-      <label className="f wide">itemId (copiado do painel da Pluggy)<input name="item" required placeholder="1a2b3c4d-5e6f-…" autoComplete="off" spellCheck={false} /></label>
+      <label className="f">Nome do banco<input name="nome" value={name} onChange={(e) => setName(e.target.value)} placeholder="Nubank" required /></label>
+      <label className="f wide">itemId (o código que fica abaixo do nome do banco)<input name="item" value={item} onChange={(e) => setItem(e.target.value)} required autoCapitalize="none" placeholder="1a2b3c4d-5e6f-…" autoComplete="off" spellCheck={false} /></label>
       <label className="f">Trazer histórico de
         <select name="meses" defaultValue="3">
           <option value="1">1 mês</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option>
