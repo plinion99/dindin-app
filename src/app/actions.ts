@@ -379,6 +379,29 @@ export async function addTag(f: FormData) {
   done();
 }
 
+export type TagResult = { message: string } | null;
+
+// As transações e metas apontam para o id, então acompanham o nome novo. null = deu certo.
+export async function renameTag(_: TagResult, f: FormData): Promise<TagResult> {
+  await requireUser();
+  const id = num(f, "id");
+  const name = str(f, "nome").replace(/^#+/, "").trim();
+  if (!id) return null;
+  if (!name) return { message: "Escreva um nome para a tag." };
+  const taken = { message: `Já existe uma tag chamada “${name}”. Escolha outro nome.` };
+  if (await one("select 1 as x from tags where lower(name) = lower($1) and id <> $2", [name, id])) return taken;
+  await q("update tags set name = $1 where id = $2", [name, id]);
+  done();
+  return null;
+}
+
+// O banco tira a tag das transações e metas (on delete set null); nada mais é apagado.
+export async function deleteTag(f: FormData) {
+  await requireUser();
+  await q("delete from tags where id = $1", [num(f, "id")]);
+  done();
+}
+
 // ---------- configurações ----------
 // Salva todos os limites da tela de uma vez.
 export async function updateBudgets(f: FormData) {

@@ -1,4 +1,5 @@
 import { Icon } from "@/components/Icons";
+import { EditTag } from "@/components/TagForms";
 import { getGoals, getTags } from "@/lib/data";
 import { fmt0 } from "@/lib/money";
 import { addGoal, addTag, addToGoal, deleteGoal } from "@/app/actions";
@@ -72,13 +73,14 @@ export default async function Metas() {
       </div>
       <div className="card sec">
         <div className="ttl"><h3>Tags de projeto</h3></div>
-        <div className="list">
+        <div className="list tags">
           {!tags.length && <p className="empty">Nenhuma tag ainda.</p>}
           {tags.map((t) => (
-            <div className="it" key={t.id}>
+            <div className="it" key={`${t.id}|${t.name}`}>
               <span className="ic">#</span>
-              <div className="what">{t.name}<small>{t.count} {t.count === 1 ? "transação" : "transações"}</small></div>
+              <div className="what" style={{ flexBasis: 90 }}>{t.name}<small>{t.count} {t.count === 1 ? "transação" : "transações"}</small></div>
               <span className="amt">{fmt0(t.spent_cents)}</span>
+              <EditTag id={t.id} name={t.name} count={t.count} />
             </div>
           ))}
         </div>
