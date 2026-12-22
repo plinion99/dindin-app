@@ -4,6 +4,8 @@ import { addAccount, finishOnboarding, startCategories, startProfile } from "@/a
 import { AiKeyForm, BringAccountsForm, PluggyKeysForm } from "@/components/KeyForms";
 import { Wordmark } from "@/components/Logo";
 import { PinGuard } from "@/components/PinGuard";
+import { EmailSteps, RecoveryForm } from "@/components/AccountForms";
+import { recoveryEmail } from "@/lib/recovery";
 import { AddItemForm } from "@/components/PluggyForms";
 import { ItemSteps, KeySteps } from "@/components/PluggySteps";
 import { getAccounts, getPluggy } from "@/lib/data";
@@ -13,7 +15,7 @@ import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
 import { getSetting } from "@/lib/settings";
 
 export const metadata = { title: "Primeiros passos · Din Din" };
-const LAST = 6;
+const LAST = 7;
 
 const Next = ({ to, label = "Continuar", quiet }: { to: number; label?: string; quiet?: boolean }) => (
   <Link className={`btn ${quiet ? "ghost" : "lime"}`} href={`/comecar?p=${to}`}>{label}</Link>
@@ -29,7 +31,7 @@ export default async function Comecar({ searchParams }: { searchParams: Promise<
     <><PinGuard /><main className="start">
       <div className="ttl"><Wordmark width={120} /><span className="lbl">Passo {p} de {LAST}</span></div>
       <div className="prog" role="progressbar" aria-label="Progresso" aria-valuemin={1} aria-valuemax={LAST} aria-valuenow={p}><i style={{ width: `${(p / LAST) * 100}%` }} /></div>
-      {p === 1 ? <You /> : p === 2 ? <Categories /> : p === 3 ? <Bank /> : p === 4 ? <Accounts /> : p === 5 ? <Ai /> : <Ready />}
+      {p === 1 ? <You /> : p === 2 ? <Categories /> : p === 3 ? <Bank /> : p === 4 ? <Accounts /> : p === 5 ? <Ai /> : p === 6 ? <Recovery /> : <Ready />}
       {p > 1 && <p className="back"><Link href={`/comecar?p=${p - 1}`}>Voltar</Link></p>}
     </main></>
   );
@@ -167,6 +169,21 @@ async function Ai() {
         )}
       </div>
       <div className="inline go">{ready ? <Next to={6} /> : <Next to={6} label="Pular por agora" quiet />}</div>
+    </section>
+  );
+}
+
+async function Recovery() {
+  const recovery = await recoveryEmail();
+  return (
+    <section>
+      <h1>Se você esquecer a senha</h1>
+      <p className="sub">Com um e-mail de recuperação, o Din Din manda um código para você criar outra senha. É grátis.</p>
+      <div className="card">
+        {recovery ? <p className="pos">Tudo certo. O código vai para {recovery.email}.</p> : <><EmailSteps /><RecoveryForm /></>}
+      </div>
+      <div className="inline go">{recovery ? <Next to={7} /> : <Next to={7} label="Pular por agora" quiet />}</div>
+      {!recovery && <p className="lbl hint">Sem o e-mail, dá para trocar a senha pela Vercel. Você pode cadastrar depois, em Ajustes.</p>}
     </section>
   );
 }

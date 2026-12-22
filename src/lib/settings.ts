@@ -9,6 +9,14 @@ export async function setSetting(key: string, value: string | null) {
   else await q("insert into settings(key, value) values ($1,$2) on conflict (key) do update set value = excluded.value, updated_at = now()", [key, value]);
 }
 
+// Soma 1 e devolve o total, de uma vez só: tentativas simultâneas não furam o limite.
+export async function bump(key: string) {
+  return Number((await one<{ value: string }>(
+    `insert into settings(key, value) values ($1, '1')
+     on conflict (key) do update set value = (settings.value::int + 1)::text, updated_at = now() returning value`, [key],
+  ))!.value);
+}
+
 // ---------- gasto com IA ----------
 // Nenhuma chamada paga acontece sozinha: o consultor só roda quando você manda mensagem,
 // e a categorização de lojas novas só roda se estiver ligada em Ajustes.

@@ -184,6 +184,10 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
       <p style="margin:0">Na primeira entrada pelo celular, você digita a senha do app e cria um PIN de 4 números. Depois disso, o app pede só o PIN toda vez que abre. No computador, você escolhe se quer ficar conectado.</p>
     </div>
     <div class="card">
+      <h2>Se esquecer a senha</h2>
+      <p style="margin:0">No passo a passo do app há uma etapa para cadastrar seu e-mail. Vale a pena fazer: se você esquecer a senha, chega um código para criar outra. O envio usa o Resend, que é grátis. Crie a conta lá com o mesmo e-mail que vai cadastrar.</p>
+    </div>
+    <div class="card">
       <h2>Quando sair uma versão nova</h2>
       <p>O Din Din avisa na tela inicial e mostra as novidades. Você atualiza se quiser, e os seus dados continuam lá.</p>
       <ol>
@@ -206,7 +210,7 @@ details { background:var(--s1); border-radius:20px; padding:0 18px; margin-botto
       <li><b>“Esse endereço do Supabase não funciona”</b>: copie o de Transaction pooler.</li></ul>
       <p style="margin:0">Depois de corrigir, vá em Deployments, abra o menu de três pontos do último e clique em <b>Redeploy</b>.</p></div></details>
     <details><summary>O dindin-app não aparece na Vercel</summary><div>Em vercel.com/new, clique em <b>Adjust GitHub App Permissions</b>, libere o dindin-app e volte.</div></details>
-    <details><summary>Esqueci a senha do app</summary><div>Na Vercel, abra o projeto, vá em Settings › Environment Variables e troque o valor de <b>APP_PASSWORD</b>. Depois faça o Redeploy em Deployments. Se esqueceu só o PIN do celular, toque em <b>Esqueci o PIN</b> e use a senha do app. Não mexa em SESSION_SECRET: se ela mudar, você vai precisar colar de novo as chaves do banco dentro do app.</div></details>
+    <details><summary>Esqueci a senha do app</summary><div>Na tela de entrar, toque em <b>Esqueci a senha</b>: chega um código no e-mail que você cadastrou. Se não cadastrou nenhum, abra o projeto na Vercel, vá em Settings › Environment Variables, troque o valor de <b>APP_PASSWORD</b> e faça o Redeploy em Deployments. Se esqueceu só o PIN do celular, toque em <b>Esqueci o PIN</b> e use a senha do app. Não mexa em SESSION_SECRET: se ela mudar, você vai precisar colar de novo as chaves do banco dentro do app.</div></details>
     <details><summary>O app parou de abrir depois de um tempo</summary><div>O Supabase grátis pausa bancos com pouco uso durante 7 dias, e avisa por e-mail antes. Entre no <a href="https://supabase.com/dashboard/projects" target="_blank" rel="noopener">painel do Supabase</a>, abra o projeto e clique em <b>Resume project</b>. Os dados voltam, desde que você faça isso em até um ano.</div></details>
     <details><summary>Fechei esta aba no meio do caminho</summary><div>Por segurança, as senhas somem quando a aba fecha. Se o banco já foi criado, escreva na etapa do banco a senha que você guardou e cole o endereço de novo. Se o app já está no ar, você não precisa mais do bloco.</div></details>
     <details><summary>Quem consegue ver os meus dados?</summary><div>Quem tiver a senha do seu app ou acesso às suas contas no Supabase e na Vercel. Quem fez o Din Din não vê nada. Essas empresas guardam os dados nos servidores delas, então use senhas fortes e ligue a verificação em duas etapas nas três contas.</div></details>

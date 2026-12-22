@@ -1,12 +1,9 @@
 "use server";
 
-import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { q, one } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
-import { clearPin, resetTries } from "@/lib/pin";
-import { COOKIE, isPhone, newSession, passwordOk, PIN_COOKIE } from "@/lib/session";
 import { daysInMonth, parseCents, today } from "@/lib/money";
 import { matchDue, normalize, ruleFor } from "@/lib/categorize";
 import { parseStatement } from "@/lib/importers";
@@ -41,37 +38,6 @@ const percent = (f: FormData, k: string) => {
   return n;
 };
 const done = () => revalidatePath("/", "layout");
-
-// ---------- sessão ----------
-export async function login(_: unknown, f: FormData) {
-  if (!passwordOk(str(f, "senha"))) return { error: "Senha incorreta." };
-  // No celular a senha só identifica o aparelho: quem abre o app é o PIN.
-  const phone = isPhone((await headers()).get("user-agent")) || str(f, "celular") === "1";
-  if (str(f, "novo_pin") === "1") await clearPin();
-  await resetTries();
-  const s = newSession(phone ? "celular" : f.get("manter") ? "fixo" : "aba");
-  const jar = await cookies();
-  jar.set(COOKIE, s.value, s.options);
-  jar.delete(PIN_COOKIE);
-  redirect(phone ? "/pin" : "/");
-}
-
-async function leave() {
-  const jar = await cookies();
-  jar.delete(COOKIE);
-  jar.delete(PIN_COOKIE);
-}
-
-export async function logout() {
-  await leave();
-  redirect("/entrar");
-}
-
-// Trocar ou recuperar o PIN pede sempre a senha do app.
-export async function newPin() {
-  await leave();
-  redirect("/entrar?pin=novo");
-}
 
 // ---------- transações ----------
 export async function addTransaction(f: FormData) {

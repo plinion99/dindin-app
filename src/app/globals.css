@@ -434,3 +434,4 @@ html[data-lock] :is(.app, .start) { visibility: hidden; }
 .keys button:active { background: var(--s3); }
 .keys button.del { background: transparent; font-size: 15px; font-weight: 600; color: var(--mute); }
 @media (max-height: 640px) { .keys button { height: 54px; } .pin { gap: 8px; } }
+.forgot { border: 0; background: none; padding: 6px; text-align: center; color: var(--mute); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }

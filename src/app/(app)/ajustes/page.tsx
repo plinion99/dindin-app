@@ -2,7 +2,10 @@ import { Icon } from "@/components/Icons";
 import { getAccounts, getCategories, getPluggy, getRules } from "@/lib/data";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
-import { COOKIE, readSession } from "@/lib/session";
+import { logout, newPin } from "@/app/account-actions";
+import { ChangePasswordForm, EmailSteps, LogoutAllForm, RecoveryForm } from "@/components/AccountForms";
+import { getSession } from "@/lib/gate";
+import { recoveryEmail } from "@/lib/recovery";
 import { AiKeyForm, PluggyKeysForm } from "@/components/KeyForms";
 import { ItemSteps, KeySteps } from "@/components/PluggySteps";
 import { VersionCard } from "@/components/UpdateNotice";
@@ -11,7 +14,7 @@ import { aiConfigured, pluggyConfigured } from "@/lib/secrets";
 import { AddItemForm, PendingButton, SyncButton } from "@/components/PluggyForms";
 import { aiBudget, autoGuessOn, getSetting } from "@/lib/settings";
 import { fmt } from "@/lib/money";
-import { addAccount, addCategory, deleteRule, renameCategory, linkPluggyAccount, logout, newPin, removePluggyItem, saveAiSettings, saveProfile, updateAccount, updateBudget } from "@/app/actions";
+import { addAccount, addCategory, deleteRule, renameCategory, linkPluggyAccount, removePluggyItem, saveAiSettings, saveProfile, updateAccount, updateBudget } from "@/app/actions";
 
 const KINDS = [
   ["corrente", "Conta corrente"],
@@ -30,7 +33,7 @@ export default async function Ajustes() {
   const [budget, autoGuess, profile, ai, bank, since] = await Promise.all([
     aiBudget(), autoGuessOn(), getProfile(), aiConfigured(), pluggyConfigured(), getSetting("pluggy_desde"),
   ]);
-  const kind = readSession((await cookies()).get(COOKIE)?.value)?.kind;
+  const [kind, recovery] = await Promise.all([cookies().then(getSession).then((s) => s?.kind), recoveryEmail()]);
   // O Client Secret da Pluggy vale 180 dias: avisa duas semanas antes.
   const expires = since ? new Date(Date.parse(`${since}T12:00:00Z`) + 180 * 864e5) : null;
   const expiring = !!expires && daysUntil(expires) <= 14;
@@ -186,17 +189,22 @@ export default async function Ajustes() {
           <div><button className="btn pri">Criar</button></div>
         </form>
       </div>
-      <div className="card sec">
+      <div className="card sec" id="seguranca">
         <h3>Segurança</h3>
         <p className="lbl" style={{ fontSize: 14, margin: "6px 0 12px" }}>
-          {kind === "celular" ? "Neste celular, o PIN é pedido toda vez que você abre ou volta para o app. Trocar o PIN pede a senha do app."
-            : kind === "fixo" ? "Este computador fica conectado por 30 dias depois que você digita a senha."
+          {kind === "celular" ? "Neste celular, o PIN é pedido toda vez que você abre ou volta para o app."
+            : kind === "fixo" ? "Este computador continua conectado enquanto você usa o app. Depois de 90 dias parado, pede a senha."
             : "Este computador pede a senha de novo quando você fecha o navegador, ou em até 12 horas."}
         </p>
         <div className="inline">
           {kind === "celular" && <form action={newPin}><button className="btn">Trocar o PIN</button></form>}
           <form action={logout}><button className="btn ghost">{kind === "celular" ? "Sair deste celular" : "Sair deste computador"}</button></form>
         </div>
+        <h3 style={{ marginTop: 22 }}>E-mail de recuperação</h3>
+        <p className="lbl" style={{ fontSize: 14, margin: "6px 0 0" }}>{recovery ? <>Se você esquecer a senha, o código vai para <b>{recovery.email}</b>.</> : "Se você esquecer a senha, um código chega nesse e-mail. Ainda não há nenhum cadastrado."}</p>
+        <details className="add" open={!recovery}><summary className="btn sm">{recovery ? "Trocar o e-mail" : "Cadastrar um e-mail"}</summary><EmailSteps /><RecoveryForm askPassword={!!recovery} /></details>
+        <details className="add"><summary className="btn sm">Trocar a senha do app</summary><ChangePasswordForm /></details>
+        <details className="add"><summary className="btn sm">Sair de todos os aparelhos</summary><LogoutAllForm /></details>
       </div>
       <Suspense fallback={null}><VersionCard /></Suspense>
     </section>

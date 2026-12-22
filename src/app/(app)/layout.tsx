@@ -4,7 +4,7 @@ import { PinGuard } from "@/components/PinGuard";
 import { SideNav, TabBar } from "@/components/Nav";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { reviewCount } from "@/lib/data";
-import { logout } from "@/app/actions";
+import { logout } from "@/app/account-actions";
 import { after } from "next/server";
 import { redirect } from "next/navigation";
 import { getProfile, needsOnboarding } from "@/lib/profile";
