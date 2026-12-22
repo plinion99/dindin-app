@@ -1,0 +1,8 @@
+{
+  "buildCommand": "npm run build:vercel",
+  "regions": ["gru1"],
+  "crons": [
+    { "path": "/api/cron/sync", "schedule": "0 10 * * *" },
+    { "path": "/api/cron/sync?vez=noite", "schedule": "0 22 * * *" }
+  ]
+}

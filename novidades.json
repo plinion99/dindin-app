@@ -1,0 +1,13 @@
+[
+  {
+    "versao": "1.0.0",
+    "data": "2026-12-21",
+    "itens": [
+      "Primeira versão para compartilhar",
+      "Passo a passo para começar, com conexão do banco dentro do app",
+      "PIN de 4 números toda vez que o app abre no celular",
+      "No computador, você escolhe se quer ficar conectado",
+      "Aviso quando houver versão nova"
+    ]
+  }
+]
