@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.3.0",
+    "data": "2026-12-22",
+    "itens": [
+      "Puxar até 12 meses de histórico de uma conta já conectada, em Ajustes › Contas, sem desconectar o banco",
+      "O que você já tem não entra de novo, mesmo que tenha vindo de um extrato importado",
+      "Desconectar um banco agora pede confirmação e explica o que muda"
+    ]
+  },
+  {
     "versao": "1.2.0",
     "data": "2026-12-22",
     "itens": [

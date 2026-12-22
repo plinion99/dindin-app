@@ -1,6 +1,6 @@
 import "server-only";
 import { q } from "./db";
-import { ingest, type InRow } from "./ingest";
+import { dropKnown, ingest, type InRow } from "./ingest";
 import { getItem, listAccounts, listInvestments, listTransactions, type PTransaction } from "./pluggy";
 import { bankDay, today } from "./money";
 import { guessPending } from "./guess";
@@ -21,6 +21,24 @@ function describeTx(t: PTransaction, kind: "BANK" | "CREDIT") {
   const party = t.amount < 0 ? t.paymentData?.receiver?.name : t.paymentData?.payer?.name;
   if (kind === "BANK" && party && !base.toUpperCase().includes(party.toUpperCase())) return `${base} - ${party}`;
   return base;
+}
+
+function toRows(txs: PTransaction[], kind: "BANK" | "CREDIT"): InRow[] {
+  return txs.filter((t) => (t.status ?? "POSTED") === "POSTED").map((t) => ({
+    date: bankDay(t.date),
+    description: describeTx(t, kind),
+    // Conta corrente: saída já vem negativa. Cartão: compra vem positiva (é dívida), então invertemos.
+    amount_cents: kind === "CREDIT" ? -toCents(t.amount) : toCents(t.amount),
+    external_id: `pluggy:${t.id}`,
+    bank_category: t.merchant?.category || t.category || null,
+    merchant: t.merchant?.name || t.merchant?.businessName || null,
+  }));
+}
+
+// O saldo do app passa a bater com o do banco: saldo inicial = saldo real - soma do que está registrado.
+async function matchBankBalance(accountId: number, balance: number) {
+  const [{ s }] = await q<{ s: number }>("select coalesce(sum(amount_cents), 0)::int s from transactions where account_id = $1", [accountId]);
+  await q("update accounts set opening_cents = $1 where id = $2", [balance - s, accountId]);
 }
 
 export type SyncReport = { item: string; ok: boolean; message: string; added: number };
@@ -59,22 +77,11 @@ export async function syncItem(itemId: string): Promise<SyncReport> {
     for (const pa of linked) {
       // Primeira vez: desde a data escolhida. Depois: uma semana antes da última busca (pega lançamentos atrasados; duplicados são ignorados).
       const from = pa.synced_at ? minusDays(isoDay(pa.synced_at), 7) : row?.history_from || minusDays(today(), 90);
-      const txs = (await listTransactions(pa.id, from)).filter((t) => (t.status ?? "POSTED") === "POSTED");
-      const rows: InRow[] = txs.map((t) => ({
-        date: bankDay(t.date),
-        description: describeTx(t, pa.type),
-        // Conta corrente: saída já vem negativa. Cartão: compra vem positiva (é dívida), então invertemos.
-        amount_cents: pa.type === "CREDIT" ? -toCents(t.amount) : toCents(t.amount),
-        external_id: `pluggy:${t.id}`,
-        bank_category: t.merchant?.category || t.category || null,
-        merchant: t.merchant?.name || t.merchant?.businessName || null,
-      }));
+      const rows = toRows(await listTransactions(pa.id, from), pa.type);
       const r = await ingest(pa.account_id, rows, "pluggy");
       added += r.added;
       if (pa.type === "BANK") {
-        // O saldo do app passa a bater com o do banco: saldo inicial = saldo real - soma do que está registrado.
-        const [{ s }] = await q<{ s: number }>("select coalesce(sum(amount_cents), 0)::int s from transactions where account_id = $1", [pa.account_id]);
-        await q("update accounts set opening_cents = $1 where id = $2", [pa.balance_cents - s, pa.account_id]);
+        await matchBankBalance(pa.account_id, pa.balance_cents);
       }
       await q("update pluggy_accounts set synced_at = now() where id = $1", [pa.id]);
     }
@@ -94,6 +101,29 @@ export async function syncItem(itemId: string): Promise<SyncReport> {
     await q("update pluggy_items set last_error = $1 where item_id = $2", [message, itemId]);
     return { item: itemId, ok: false, message: `${label}: ${message}`, added: 0 };
   }
+}
+
+// Traz transações mais antigas de uma conta que já está ligada, sem desconectar o banco.
+// Compara dia e valor com o que já está na conta: o que veio por extrato (outro id) não entra de novo.
+// first: a transação mais antiga que o banco entregou (pode ser depois da data pedida).
+export async function pullHistory(accountId: number, from: string): Promise<{ added: number; first: string | null } | null> {
+  const [pa] = await q<{ id: string; type: "BANK" | "CREDIT"; balance_cents: number }>(
+    "select id, type, balance_cents from pluggy_accounts where account_id = $1 and not ignored limit 1", [accountId],
+  );
+  if (!pa) return null;
+  const all = toRows(await listTransactions(pa.id, from), pa.type);
+  const [first] = await q<{ d: string | null }>("select min(date)::text d from transactions where account_id = $1", [accountId]);
+  const { rows } = await dropKnown(accountId, all);
+  const r = await ingest(accountId, rows, "pluggy");
+  if (pa.type === "BANK") await matchBankBalance(accountId, pa.balance_cents);
+  else {
+    // Cartão: histórico antigo não muda o saldo de hoje.
+    const s = r.rows.filter((x) => first?.d && x.date < first.d).reduce((t, x) => t + x.amount_cents, 0);
+    if (s) await q("update accounts set opening_cents = opening_cents - $1 where id = $2", [s, accountId]);
+  }
+  await markOwnTransfers();
+  await guessPending().catch((e) => console.error("Palpites falharam:", (e as Error).message));
+  return { added: r.added, first: all.reduce<string | null>((m, x) => (!m || x.date < m ? x.date : m), null) };
 }
 
 // Foto atual dos investimentos da conexão: atualiza os que vieram e apaga os que sumiram (resgate total).

@@ -3,12 +3,12 @@ import { notFound } from "next/navigation";
 import { cookies, headers } from "next/headers";
 import { Suspense } from "react";
 import { logout, newPin } from "@/app/account-actions";
-import { addAccount, addCategory, deleteRule, disconnectClaude, linkPluggyAccount, removePluggyItem, renameCategory, saveAiSettings, saveProfile, updateAccount, updateBudgets } from "@/app/actions";
+import { addAccount, addCategory, deleteRule, disconnectClaude, linkPluggyAccount, renameCategory, saveAiSettings, saveProfile, updateAccount, updateBudgets } from "@/app/actions";
 import { ChangePasswordForm, LogoutAllForm, RecoveryForm } from "@/components/AccountForms";
 import { ClaudeKeyForm } from "@/components/ClaudeForms";
 import { Icon } from "@/components/Icons";
 import { AiKeyForm, PluggyKeysForm } from "@/components/KeyForms";
-import { AddItemForm, PendingButton, SyncButton } from "@/components/PluggyForms";
+import { AddItemForm, PendingButton, SyncButton, DisconnectBank, HistoryForm } from "@/components/PluggyForms";
 import { AiSteps, ClaudeSteps, ItemSteps, KeySteps, SecretSteps } from "@/components/Steps";
 import { VersionCard } from "@/components/UpdateNotice";
 import { claudeStatus } from "@/lib/claude-key";
@@ -97,8 +97,7 @@ async function Bancos() {
                       <small>Pluggy leu o banco: {when(it.bank_updated_at)} · App buscou na Pluggy: {when(it.last_sync_at)}{it.consent_expires_at ? ` · autorização até ${when(it.consent_expires_at).slice(0, 10)}` : ""}</small>
                       {it.last_error && <small className="neg">{it.last_error}</small>}
                     </div>
-                    <form action={removePluggyItem}><input type="hidden" name="item" value={it.item_id} />
-                      <button className="btn ghost sm" aria-label={`Desconectar ${it.label}`}>Desconectar</button></form>
+                    <DisconnectBank item={it.item_id} label={it.label ?? "este banco"} />
                   </div>
                   {pluggy.accounts.filter((a) => a.item_id === it.item_id).map((a) => (
                     <form action={linkPluggyAccount} className="it" key={a.id} style={{ paddingLeft: 16 }}>
@@ -131,18 +130,19 @@ async function Bancos() {
 }
 
 async function Contas() {
-  const accounts = await getAccounts();
+  const [accounts, pluggy] = await Promise.all([getAccounts(), getPluggy()]);
+  const linked = new Set(pluggy.accounts.filter((p) => !p.ignored).map((p) => p.account_id));
   return (
     <div className="card">
       <div className="list">
         {!accounts.length && <p className="empty">Nenhuma conta ainda.</p>}
         {accounts.map((a) => (
-          <div className="it" key={`${a.id}|${a.name}|${a.kind}|${a.opening_cents}`}>
+          <div className="it" key={a.id}>
             <div className="what" style={{ flexBasis: 90 }}>{a.name}<small>{KINDS.find(([v]) => v === a.kind)?.[1]}</small></div>
             <span className="amt">{fmt(a.balance_cents)}</span>
             <details className="edit">
               <summary className="btn ghost sm" aria-label={`Editar ${a.name}`}>Editar</summary>
-              <form action={updateAccount} className="form">
+              <form action={updateAccount} className="form" key={`${a.name}|${a.kind}|${a.opening_cents}`}>
                 <input type="hidden" name="id" value={a.id} />
                 <label className="f">Nome<input name="nome" required defaultValue={a.name} /></label>
                 <label className="f">Tipo<select name="tipo" defaultValue={a.kind}><KindOptions /></select></label>
@@ -151,6 +151,12 @@ async function Contas() {
                 <p className="hint wide">Saldo inicial é quanto havia antes da primeira transação importada. Ajuste até o saldo bater com o do banco.</p>
               </form>
             </details>
+            {linked.has(a.id) && (
+              <details className="edit">
+                <summary className="btn ghost sm" aria-label={`Puxar histórico de ${a.name}`}>Puxar histórico</summary>
+                <HistoryForm account={a.id} />
+              </details>
+            )}
           </div>
         ))}
       </div>

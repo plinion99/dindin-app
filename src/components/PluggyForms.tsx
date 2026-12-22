@@ -1,7 +1,7 @@
 "use client";
 import { useActionState, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { addPluggyItem, syncNow, type SyncResult } from "@/app/actions";
+import { addPluggyItem, pullMoreHistory, removePluggyItem, syncNow, type SyncResult } from "@/app/actions";
 
 export function AddItemForm() {
   const [state, action, pending] = useActionState<SyncResult, FormData>(addPluggyItem, null);
@@ -34,7 +34,37 @@ export function SyncButton() {
 }
 
 // Botão que mostra que está trabalhando (a busca no banco leva alguns segundos).
-export function PendingButton({ idle, busy, className = "btn pri sm" }: { idle: string; busy: string; className?: string }) {
+export function PendingButton({ idle, busy, className = "btn pri sm", label }: { idle: string; busy: string; className?: string; label?: string }) {
   const { pending } = useFormStatus();
-  return <button className={className} disabled={pending}>{pending ? busy : idle}</button>;
+  return <button className={className} disabled={pending} aria-label={label}>{pending ? busy : idle}</button>;
+}
+
+// Pergunta antes: para voltar atrás, é preciso colar o itemId de novo.
+export function DisconnectBank({ item, label }: { item: string; label: string }) {
+  return (
+    <form action={removePluggyItem} onSubmit={(e) => {
+      if (!confirm(`Desconectar "${label}"?\n\nO app para de buscar transações e saldo desse banco, e os investimentos dele somem daqui. As transações que já vieram continuam.\n\nPara conectar de novo, você vai precisar do itemId.`)) e.preventDefault();
+    }}>
+      <input type="hidden" name="item" value={item} />
+      <PendingButton className="btn ghost sm" idle="Desconectar" busy="Desconectando…" label={`Desconectar ${label}`} />
+    </form>
+  );
+}
+
+// Mais meses de uma conta já ligada, sem desconectar nem colar o itemId.
+export function HistoryForm({ account }: { account: number }) {
+  const [state, action, pending] = useActionState<SyncResult, FormData>(pullMoreHistory, null);
+  return (
+    <form action={action} className="form">
+      <input type="hidden" name="conta" value={account} />
+      <label className="f">Trazer histórico de
+        <select name="meses" defaultValue="12">
+          <option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option>
+        </select>
+      </label>
+      <div><button className="btn pri" disabled={pending}>{pending ? "Buscando…" : "Puxar"}</button></div>
+      {state && <p className={`msg wide ${state.ok ? "ok" : "err"}`} role="status">{state.message}</p>}
+      <p className="hint wide">O que você já tem não entra de novo. Alguns bancos entregam menos meses do que você pede.</p>
+    </form>
+  );
 }

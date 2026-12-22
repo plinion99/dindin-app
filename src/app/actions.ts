@@ -12,7 +12,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { login as pluggyLogin } from "@/lib/pluggy";
 import { applyCategories, applyPj, getProfile, OUT_CATEGORIES, toPj } from "@/lib/profile";
 import { pluggyConfigured, setSecret } from "@/lib/secrets";
-import { fixDates, syncAll, syncItem } from "@/lib/sync";
+import { fixDates, pullHistory, syncAll, syncItem } from "@/lib/sync";
 import { guessPending } from "@/lib/guess";
 import { createBill } from "@/lib/bills";
 import { decideProposal } from "@/lib/advisor-tools";
@@ -416,14 +416,35 @@ export async function addAccount(f: FormData) {
 // ---------- Pluggy (Open Finance) ----------
 export type SyncResult = { ok: boolean; message: string } | null;
 
+function monthsAgo(n: number) {
+  const [y, m, d] = today().split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1 - n, d)).toISOString().slice(0, 10);
+}
+
+// Mais histórico de uma conta já ligada ao banco.
+export async function pullMoreHistory(_: unknown, f: FormData): Promise<SyncResult> {
+  await requireUser();
+  const months = Math.min(12, Math.max(1, num(f, "meses") ?? 12));
+  try {
+    const r = await pullHistory(num(f, "conta") ?? 0, monthsAgo(months));
+    if (!r) return { ok: false, message: "Essa conta não está ligada a um banco. Ligue em Ajustes › Bancos conectados." };
+    done();
+    if (!r.first) return { ok: true, message: "O banco não entregou nenhuma transação desse período." };
+    const since = r.first.split("-").reverse().join("/");
+    const news = r.added ? `${r.added} ${r.added === 1 ? "transação nova" : "transações novas"}.` : "Nada novo: você já tinha tudo.";
+    return { ok: true, message: `${news} A mais antiga que o banco entregou é de ${since}.` };
+  } catch (e) {
+    return { ok: false, message: (e as Error).message };
+  }
+}
+
 export async function addPluggyItem(_: unknown, f: FormData): Promise<SyncResult> {
   await requireUser();
   if (!(await pluggyConfigured())) return { ok: false, message: "Antes, cole as chaves da Pluggy." };
   const itemId = str(f, "item").replace(/[^0-9a-f-]/gi, "");
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(itemId)) return { ok: false, message: "Esse itemId não parece certo. Copie o código inteiro, no formato 1a2b3c4d-5e6f-…" };
   const months = Math.min(12, Math.max(1, num(f, "meses") ?? 3));
-  const [y, m, d] = today().split("-").map(Number);
-  const from = new Date(Date.UTC(y, m - 1 - months, d)).toISOString().slice(0, 10);
+  const from = monthsAgo(months);
   await q(
     "insert into pluggy_items(item_id, label, history_from) values ($1,$2,$3) on conflict (item_id) do update set label = excluded.label, history_from = excluded.history_from",
     [itemId, str(f, "nome") || "Banco", from],
