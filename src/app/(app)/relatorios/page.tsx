@@ -6,11 +6,14 @@ import { FlowColumns, PaceChart } from "@/components/ReportCharts";
 import { DiffBars, MonthTable } from "@/components/MonthTable";
 
 const DOW = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+const VIEWS = [["resumo", "Resumo"], ["categorias", "Categorias"], ["comparar", "Comparar"], ["gastos", "Gastos"]] as const;
+type View = (typeof VIEWS)[number][0];
 const pct = (a: number, b: number) => (b ? Math.round((a / b) * 100) : 0);
 
-export default async function Relatorios({ searchParams }: { searchParams: Promise<{ m?: string; vs?: string }> }) {
+export default async function Relatorios({ searchParams }: { searchParams: Promise<{ m?: string; vs?: string; v?: string }> }) {
   const now = monthOf(today());
-  const { m: asked, vs: askedVs } = await searchParams;
+  const { m: asked, vs: askedVs, v: askedView } = await searchParams;
+  const view: View = VIEWS.find(([k]) => k === askedView)?.[0] ?? "resumo";
   const ym = asked && /^\d{4}-\d{2}$/.test(asked) && asked <= now ? asked : now;
   const isNow = ym === now;
   const dayNow = isNow ? Number(today().slice(8, 10)) : 31;
@@ -44,7 +47,11 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
   const refSum = diffs.reduce((s, d) => s + d.ref, 0);
   const changed = diffs.filter((d) => Math.abs(d.cur - d.ref) >= 1000);
   const vsName = vs === "media" ? `média de ${base.map(monthShort).join(", ")}` : vs ? monthLong(vs) : "";
-  const vsHref = (v: string) => `/relatorios?${new URLSearchParams({ ...(ym !== now && { m: ym }), vs: v })}#comparar`;
+  const link = (o: { m?: string; v?: View; vs?: string }) => {
+    const m = o.m ?? ym, v = o.v ?? view;
+    const u = new URLSearchParams({ ...(m !== now && { m }), ...(v !== "resumo" && { v }), ...(o.vs && { vs: o.vs }) });
+    return u.size ? `/relatorios?${u}` : "/relatorios";
+  };
 
   const month = flow.find((f) => f.ym === ym) ?? { ym, inc: 0, out: 0 };
   const past = flow.filter((f) => base.includes(f.ym));
@@ -87,10 +94,15 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
 
       <nav className="pills" aria-label="Mês">
         {monthsPicker.map((m) => (
-          <Link key={m} href={m === now ? "/relatorios" : `/relatorios?m=${m}`} aria-current={m === ym ? "page" : undefined}>{monthShort(m)}</Link>
+          <Link key={m} href={link({ m })} scroll={false} aria-current={m === ym ? "page" : undefined}>{monthShort(m)}</Link>
         ))}
       </nav>
 
+      <nav className="tabs" aria-label="Partes do relatório">
+        {VIEWS.map(([k, label]) => <Link key={k} href={link({ v: k })} scroll={false} aria-current={k === view ? "page" : undefined}>{label}</Link>)}
+      </nav>
+
+      {view === "resumo" && (<>
       <div className="grid k4">
         <div className="card kpi"><p className="lbl">Entrou</p><p className="v">{fmt0(month.inc)}</p></div>
         <div className="card kpi"><p className="lbl">Saiu</p><p className="v">{fmt0(month.out)}</p>{avg > 0 && <span className="chip">média {fmt0(avg)}</span>}</div>
@@ -109,26 +121,23 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
         </div>
       </div>
 
-      {vs && (
-        <div className="card sec" id="comparar">
-          <div className="ttl"><h3>O que mudou em {monthLong(ym)}</h3>{refSum > 0 && pct(Math.abs(curSum - refSum), refSum) > 0 && <span className={`chip ${curSum > refSum ? "neg" : "pos"}`}>{curSum > refSum ? "+" : "−"}{pct(Math.abs(curSum - refSum), refSum)}% no total</span>}</div>
-          <nav className="pills sm" aria-label="Comparar com">
-            {vsMonths.map((v) => <Link key={v} scroll={false} href={vsHref(v)} aria-current={v === vs ? "page" : undefined}>vs {monthShort(v)}</Link>)}
-            {base.length > 1 && <Link scroll={false} href={vsHref("media")} aria-current={vs === "media" ? "page" : undefined}>vs média</Link>}
-          </nav>
-          <p className="cmp">Você gastou <b>{fmt0(curSum)}</b>{isNow && <> até o dia {dayNow}</>}, contra <b>{fmt0(refSum)}</b> {vs === "media" ? "na" : "em"} {vsName}{isNow && <> no mesmo período</>}: <b className={curSum > refSum ? "neg" : "pos"}>{fmt0(Math.abs(curSum - refSum))} a {curSum > refSum ? "mais" : "menos"}</b>.</p>
-          {changed.length ? <DiffBars diffs={changed.slice(0, 10)} /> : <p className="empty">Nenhuma categoria mudou de forma relevante.</p>}
-        </div>
-      )}
-
-      {tableMonths.length > 1 && (
+      {(rising.length > 0 || uncategorized > 0 || topDow?.avg > 0) && (
         <div className="card sec">
-          <div className="ttl"><h3>Mês a mês por categoria</h3><Link href="/perguntar">Fazer uma pergunta</Link></div>
-          <MonthTable months={tableMonths} flow={tableMonths.map((x) => flow.find((f) => f.ym === x)!)} cats={table} full={fullMonths} current={now} />
-          <p className="hint">* em andamento. A média usa só meses completos{fullMonths.length > 0 && ` (${fullMonths.map(monthShort).join(", ")})`}{partial && tableMonths.includes(partial) && `; ${monthLong(partial)} fica fora porque o histórico começa no dia ${Number(first!.slice(8))}`}. Toque num valor para ver as transações.</p>
+          <h3>O que chama atenção</h3>
+          <ul className="insights">
+            {rising.map((c) => (
+              <li key={c.name}><b>{c.name}</b> está {fmt0(c.total - c.avg3)} acima da média dos últimos 3 meses ({fmt0(c.total)} contra {fmt0(c.avg3)}).</li>
+            ))}
+            {topDow?.avg > 0 && <li>Nos últimos 90 dias, <b>{["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][topDow.dow]}</b> é o dia em que você mais gasta: {fmt0(topDow.avg)} em média.</li>}
+            {rep.length > 0 && <li><b>{rep.length} {rep.length === 1 ? "cobrança se repete" : "cobranças se repetem"}</b> todo mês, somando {fmt0(rep.reduce((s, r) => s + r.avg, 0))}. Veja se alguma é assinatura esquecida.</li>}
+            {uncategorized > 0 && <li><b>{fmt0(uncategorized)}</b> ainda estão sem categoria nenhuma, a maior parte Pix para pessoas. <Link href="/transacoes">Revisar</Link>.</li>}
+            {reserve > 0 && avg > 0 && <li>Sua reserva cobre <b>{(reserve / avg).toFixed(1).replace(".", ",")} meses</b> do seu gasto médio.</li>}
+          </ul>
         </div>
       )}
+      </>)}
 
+      {view === "categorias" && (<>
       <div className="card sec">
         <div className="ttl"><h3>Para onde foi o dinheiro em {monthLong(ym)}</h3><span className="chip">{fmt0(total)}</span></div>
         {!cats.length && <p className="empty">Sem gastos neste mês.</p>}
@@ -162,22 +171,31 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           </div>
         )}
       </div>
+      </>)}
 
-      {(rising.length > 0 || uncategorized > 0 || topDow?.avg > 0) && (
-        <div className="card sec">
-          <h3>O que chama atenção</h3>
-          <ul className="insights">
-            {rising.map((c) => (
-              <li key={c.name}><b>{c.name}</b> está {fmt0(c.total - c.avg3)} acima da média dos últimos 3 meses ({fmt0(c.total)} contra {fmt0(c.avg3)}).</li>
-            ))}
-            {topDow?.avg > 0 && <li>Nos últimos 90 dias, <b>{["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"][topDow.dow]}</b> é o dia em que você mais gasta: {fmt0(topDow.avg)} em média.</li>}
-            {rep.length > 0 && <li><b>{rep.length} {rep.length === 1 ? "cobrança se repete" : "cobranças se repetem"}</b> todo mês, somando {fmt0(rep.reduce((s, r) => s + r.avg, 0))}. Veja se alguma é assinatura esquecida.</li>}
-            {uncategorized > 0 && <li><b>{fmt0(uncategorized)}</b> ainda estão sem categoria nenhuma, a maior parte Pix para pessoas. <Link href="/transacoes">Revisar</Link>.</li>}
-            {reserve > 0 && avg > 0 && <li>Sua reserva cobre <b>{(reserve / avg).toFixed(1).replace(".", ",")} meses</b> do seu gasto médio.</li>}
-          </ul>
+      {view === "comparar" && (<>
+      {vs && (
+        <div className="card sec" id="comparar">
+          <div className="ttl"><h3>O que mudou em {monthLong(ym)}</h3>{refSum > 0 && pct(Math.abs(curSum - refSum), refSum) > 0 && <span className={`chip ${curSum > refSum ? "neg" : "pos"}`}>{curSum > refSum ? "+" : "−"}{pct(Math.abs(curSum - refSum), refSum)}% no total</span>}</div>
+          <nav className="pills sm" aria-label="Comparar com">
+            {vsMonths.map((v) => <Link key={v} scroll={false} href={link({ vs: v })} aria-current={v === vs ? "page" : undefined}>vs {monthShort(v)}</Link>)}
+            {base.length > 1 && <Link scroll={false} href={link({ vs: "media" })} aria-current={vs === "media" ? "page" : undefined}>vs média</Link>}
+          </nav>
+          <p className="cmp">Você gastou <b>{fmt0(curSum)}</b>{isNow && <> até o dia {dayNow}</>}, contra <b>{fmt0(refSum)}</b> {vs === "media" ? "na" : "em"} {vsName}{isNow && <> no mesmo período</>}: <b className={curSum > refSum ? "neg" : "pos"}>{fmt0(Math.abs(curSum - refSum))} a {curSum > refSum ? "mais" : "menos"}</b>.</p>
+          {changed.length ? <DiffBars diffs={changed.slice(0, 10)} /> : <p className="empty">Nenhuma categoria mudou de forma relevante.</p>}
         </div>
       )}
 
+      {tableMonths.length > 1 && (
+        <div className="card sec">
+          <div className="ttl"><h3>Mês a mês por categoria</h3><Link href="/perguntar">Fazer uma pergunta</Link></div>
+          <MonthTable months={tableMonths} flow={tableMonths.map((x) => flow.find((f) => f.ym === x)!)} cats={table} full={fullMonths} current={now} />
+          <p className="hint">* em andamento. A média usa só meses completos{fullMonths.length > 0 && ` (${fullMonths.map(monthShort).join(", ")})`}{partial && tableMonths.includes(partial) && `; ${monthLong(partial)} fica fora porque o histórico começa no dia ${Number(first!.slice(8))}`}. Toque num valor para ver as transações.</p>
+        </div>
+      )}
+      </>)}
+
+      {view === "gastos" && (<>
       <div className="grid g2 sec">
         <div className="card">
           <h3>Onde mais gastou</h3>
@@ -252,6 +270,7 @@ export default async function Relatorios({ searchParams }: { searchParams: Promi
           </div>
         </div>
       )}
+      </>)}
     </section>
   );
 }

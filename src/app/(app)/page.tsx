@@ -65,7 +65,7 @@ export default async function Inicio() {
       {empty && (
         <div className="card sec">
           <h3>Comece por aqui</h3>
-          <p className="lbl" style={{ marginTop: 6 }}>Ponha o saldo atual das contas em <Link href="/ajustes">Ajustes</Link>, importe um extrato em <Link href="/importar">Importar</Link> e cadastre suas contas fixas em <Link href="/contas">A pagar e receber</Link>.</p>
+          <p className="lbl" style={{ marginTop: 6 }}>Ponha o saldo atual das contas em <Link href="/ajustes/contas">Ajustes</Link>, importe um extrato em <Link href="/importar">Importar</Link> e cadastre suas contas fixas em <Link href="/contas">A pagar e receber</Link>.</p>
         </div>
       )}
 
@@ -86,8 +86,8 @@ export default async function Inicio() {
             <div className="card kpi"><p className="lbl">Patrimônio líquido</p><p className="v">{fmt0(assets - owed)}</p><span className={`chip ${assets - owed < 0 ? "neg" : "pos"}`}>dívidas {fmt0(owed)}</span></div>
           </div>
           <div className="card">
-            <div className="ttl"><h3>Orçamento do dia a dia</h3><Link href="/relatorios">Ver tudo</Link></div>
-            {!budgets.length && <p className="empty">Sem limites definidos. Dê um teto para mercado, delivery e lazer em <Link href="/ajustes">Ajustes</Link>.</p>}
+            <div className="ttl"><h3>Orçamento do dia a dia</h3><Link href="/relatorios?v=categorias">Ver tudo</Link></div>
+            {!budgets.length && <p className="empty">Sem limites definidos. Dê um teto para mercado, delivery e lazer em <Link href="/ajustes/orcamento">Ajustes</Link>.</p>}
             {budgets.map((b) => {
               const p = Math.min(100, (b.spent_cents / b.budget_cents!) * 100);
               return (

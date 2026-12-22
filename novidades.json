@@ -1,5 +1,14 @@
 [
   {
+    "versao": "1.1.0",
+    "data": "2026-12-21",
+    "itens": [
+      "Ajustes dividido em seções, com um resumo de cada uma",
+      "Relatórios em quatro abas: Resumo, Categorias, Comparar e Gastos",
+      "Transações mais curta, com o que você usa menos em Mais opções"
+    ]
+  },
+  {
     "versao": "1.0.0",
     "data": "2026-12-21",
     "itens": [

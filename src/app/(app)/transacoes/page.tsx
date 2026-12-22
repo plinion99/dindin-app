@@ -52,10 +52,12 @@ function TxRow({ t, cats, tags }: { t: Tx; cats: Category[]; tags: Tag[] }) {
         )}
       </div>
       <span className={`amt ${t.amount_cents > 0 ? "pos" : ""}`}>{t.amount_cents > 0 ? "+" : ""}{fmt(t.amount_cents)}</span>
-      <form action={deleteTransaction} className="del">
-        <input type="hidden" name="id" value={t.id} />
-        <button className="btn ghost sm" aria-label={`Apagar ${t.title || t.description}`}><Icon n="trash" size={16} /></button>
-      </form>
+      {t.status === "ok" && (
+        <form action={deleteTransaction} className="del">
+          <input type="hidden" name="id" value={t.id} />
+          <button className="btn ghost sm" aria-label={`Apagar ${t.title || t.description}`}><Icon n="trash" size={16} /></button>
+        </form>
+      )}
       {t.status === "ok" ? (
         <form action={reopenTransaction} className="inline">
           <input type="hidden" name="id" value={t.id} />
@@ -71,36 +73,43 @@ function TxRow({ t, cats, tags }: { t: Tx; cats: Category[]; tags: Tag[] }) {
             <CatOptions cats={cats} dir={t.amount_cents} />
             <option value="nova">+ Nova categoria…</option>
           </select>
-          <input name="categoria_nome" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" className="newcat" />
-          <select name="tag" defaultValue={t.tag_id ?? ""} aria-label="Tag de projeto" className="tagsel">
-            <option value="">Sem tag</option>
-            {tags.map((g) => <option key={g.id} value={g.id}>#{g.name}</option>)}
-            <option value="nova">+ Nova tag…</option>
-          </select>
-          <input name="tag_nome" placeholder="Nome da nova tag" aria-label="Nome da nova tag" className="newtag" />
-          <label className="chk lem"><input type="checkbox" name="lembrar" defaultChecked={isCompany(t.description)} />lembrar</label>
-          <input name="padrao" defaultValue={suggestPattern(t.description)} aria-label="Quando a descrição tiver" className="pat" />
-          <details className="split">
-            <summary>Dividir</summary>
-            <p className="hint">Parte deste valor é outra coisa? Ex.: aluguel + sua parte de uma dívida no mesmo Pix.</p>
-            <div className="inline">
-              <input name="parte2" inputMode="decimal" placeholder="Valor da outra parte" aria-label="Valor da outra parte" />
-              <select name="categoria2" defaultValue="" aria-label="Categoria da outra parte" className="cat2sel">
-                <option value="">Categoria da outra parte</option>
-                <CatOptions cats={cats} dir={t.amount_cents} />
-                <option value="nova">+ Nova categoria…</option>
-              </select>
-              <input name="categoria2_nome" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria da outra parte" className="newcat2" />
-            </div>
-          </details>
+          {/* Primeiro botão do formulário: é ele que o Enter aciona, nunca o de apagar. */}
           <button className="btn pri sm go">Confirmar</button>
+          <input name="categoria_nome" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria" className="newcat" />
+          <label className="chk lem"><input type="checkbox" name="lembrar" defaultChecked={isCompany(t.description)} />lembrar</label>
+          <details className="opts">
+            <summary>Mais opções</summary>
+            <input name="padrao" defaultValue={suggestPattern(t.description)} aria-label="Quando a descrição tiver" className="pat" />
+            <select name="tag" defaultValue={t.tag_id ?? ""} aria-label="Tag de projeto" className="tagsel">
+              <option value="">Sem tag</option>
+              {tags.map((g) => <option key={g.id} value={g.id}>#{g.name}</option>)}
+              <option value="nova">+ Nova tag…</option>
+            </select>
+            <input name="tag_nome" placeholder="Nome da nova tag" aria-label="Nome da nova tag" className="newtag" />
+            <details className="split">
+              <summary>Dividir</summary>
+              <p className="hint">Parte deste valor é outra coisa? Ex.: aluguel + sua parte de uma dívida no mesmo Pix.</p>
+              <div className="inline">
+                <input name="parte2" inputMode="decimal" placeholder="Valor da outra parte" aria-label="Valor da outra parte" />
+                <select name="categoria2" defaultValue="" aria-label="Categoria da outra parte" className="cat2sel">
+                  <option value="">Categoria da outra parte</option>
+                  <CatOptions cats={cats} dir={t.amount_cents} />
+                  <option value="nova">+ Nova categoria…</option>
+                </select>
+                <input name="categoria2_nome" placeholder="Nome da nova categoria" aria-label="Nome da nova categoria da outra parte" className="newcat2" />
+              </div>
+            </details>
+            <button className="btn ghost sm neg" formAction={deleteTransaction} formNoValidate><Icon n="trash" size={16} />Apagar lançamento</button>
+          </details>
         </form>
       )}
     </div>
   );
 }
 
-type Params = { f?: string; q?: string; cat?: string; de?: string; ate?: string; st?: string };
+const PAGE = 25;
+
+type Params = { n?: string; f?: string; q?: string; cat?: string; de?: string; ate?: string; st?: string };
 const isDay = (d?: string) => !!d && /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(d) && new Date(d + "T12:00:00Z").toISOString().startsWith(d);
 const fullDay = (d: string) => `${dayMonth(d)}/${d.slice(2, 4)}`;
 
@@ -116,12 +125,15 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
   const extra = catIds.length > 0 || !!search.from || !!search.to || !!search.noTransfer;
   const searching = !!text || extra;
 
+  const rows = Number(sp.n);
+  const limit = Number.isInteger(rows) && rows > PAGE ? Math.min(rows, 500) : PAGE;
+
   const [txs, cats, tags, allGroups, totals] = await Promise.all([
     getTransactions(base, search),
     getCategories(),
     getTags(),
     grouped ? getReviewGroups() : Promise.resolve([]),
-    searching ? searchTotals(base, search) : Promise.resolve(null),
+    searchTotals(base, search),
   ]);
   // Na busca por destinatário, o grupo aparece inteiro se algum lançamento dele bater.
   const hit = new Set(txs.map((t) => t.id));
@@ -129,7 +141,7 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
   const byId = new Map((grouped && searching ? await getTransactions("review") : txs).map((t) => [t.id, t]));
 
   // Trocar de filtro mantém a busca; limpar a busca mantém o filtro.
-  const href = (f: F, keep = true) => {
+  const href = (f: F, keep = true, n = 0) => {
     const u = new URLSearchParams();
     if (f !== "review") u.set("f", f);
     if (keep && text) u.set("q", text);
@@ -137,15 +149,22 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
     if (keep && search.from) u.set("de", search.from);
     if (keep && search.to) u.set("ate", search.to);
     if (keep && search.noTransfer) u.set("st", "1");
+    if (n) u.set("n", String(n));
     return u.size ? `/transacoes?${u}` : "/transacoes";
   };
+  const more = (total: number, max: number) => total > limit && (
+    <div className="morerows">
+      <span>Mostrando {limit} de {total}</span>
+      {limit < max && <Link className="btn" scroll={false} replace href={href(filter, true, limit + PAGE)}>Mostrar mais</Link>}
+    </div>
+  );
   const nothing = (
     <p className="empty">Nada encontrado{text && <> para “{text}”</>} em {FILTERS.find(([k]) => k === filter)![1]}.{filter !== "all" && <> <Link href={href("all")}>Procurar em todas</Link>.</>}</p>
   );
   return (
     <section>
       <h1>Transações</h1>
-      <p className="sub">O que ainda não foi revisado já vem com um palpite de categoria, que vale nos relatórios até você confirmar. Marque “lembrar” e da próxima vez eu categorizo sozinho.</p>
+      <p className="sub">Confirme ou troque o palpite de categoria. Com “lembrar” marcado, da próxima vez eu categorizo sozinho.</p>
       <Form action="/transacoes" className="search" role="search" key={`${filter}|${text}`}>
         {filter !== "review" && <input type="hidden" name="f" value={filter} />}
         {catIds.length > 0 && <input type="hidden" name="cat" value={catIds.join(",")} />}
@@ -161,7 +180,7 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
           <Link key={k} href={href(k)} aria-current={filter === k ? "page" : undefined}>{label}</Link>
         ))}
       </div>
-      {totals && (
+      {searching && (
         <div className="found" role="status">
           <b>{totals.n} {totals.n === 1 ? "resultado" : "resultados"}</b>
           {totals.out > 0 && <span>saiu {fmt(totals.out)}</span>}
@@ -170,7 +189,6 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
           {(search.from || search.to) && <span className="chip">{search.from ? fullDay(search.from) : "início"} a {search.to ? fullDay(search.to) : "hoje"}</span>}
           {search.noTransfer && <span className="chip">sem transferências próprias</span>}
           <Link href={href(filter, false)}>Limpar</Link>
-          {totals.n > txs.length && <small>Mostrando as {txs.length} mais recentes.</small>}
         </div>
       )}
       {(filter === "review" || grouped) && txs.length > 0 && (
@@ -183,7 +201,7 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
         <>
           {!groups.length && <div className="card">{searching ? nothing : <p className="empty">Tudo revisado. Nada esperando categoria.</p>}</div>}
           <div className="groups">
-            {groups.map((g) => {
+            {groups.slice(0, limit).map((g) => {
               const items = g.ids.map((id) => byId.get(id)).filter(Boolean) as Tx[];
               const sample = items[0]?.description ?? g.who;
               // Caixinha/RDB é dinheiro seu mudando de lugar: dá para lembrar sem medo.
@@ -227,13 +245,15 @@ export default async function Transacoes({ searchParams }: { searchParams: Promi
               );
             })}
           </div>
+          {more(groups.length, groups.length)}
         </>
       ) : (
         <div className="card">
           {!txs.length && (searching ? nothing :
             <p className="empty">{filter === "review" ? "Tudo revisado. Nada esperando categoria." : <>Nenhuma transação ainda. <Link href="/importar">Importe um extrato</Link>.</>}</p>
           )}
-          <div className="list">{txs.map((t) => <TxRow key={t.id} t={t} cats={cats} tags={tags} />)}</div>
+          <div className="list">{txs.slice(0, limit).map((t) => <TxRow key={t.id} t={t} cats={cats} tags={tags} />)}</div>
+          {more(totals.n, Math.min(totals.n, 500))}
         </div>
       )}
     </section>

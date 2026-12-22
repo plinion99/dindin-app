@@ -378,9 +378,15 @@ export async function addTag(f: FormData) {
 }
 
 // ---------- configurações ----------
-export async function updateBudget(f: FormData) {
+// Salva todos os limites da tela de uma vez.
+export async function updateBudgets(f: FormData) {
   await requireUser();
-  await q("update categories set budget_cents = $1 where id = $2", [cents(f, "orcamento"), num(f, "id")]);
+  const names = [...f.keys()].filter((k) => /^orcamento_\d+$/.test(k));
+  if (!names.length) return;
+  await q(
+    "update categories c set budget_cents = v.cents from unnest($1::int[], $2::int[]) as v(id, cents) where c.id = v.id",
+    [names.map((k) => Number(k.slice(10))), names.map((k) => cents(f, k))],
+  );
   done();
 }
 

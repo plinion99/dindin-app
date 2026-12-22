@@ -51,7 +51,7 @@ export default async function Consultor({ searchParams }: { searchParams: Promis
       )}
 
       {ready ? <AdvisorChat key={c ?? "nova"} conversation={id} initial={items} /> : (
-        <div className="card"><h3>Falta ligar a IA</h3><p className="lbl">O consultor usa uma chave sua, paga por uso. Cole a chave em <Link href="/ajustes">Ajustes</Link>.</p></div>
+        <div className="card"><h3>Falta ligar a IA</h3><p className="lbl">O consultor usa uma chave sua, paga por uso. Cole a chave em <Link href="/ajustes/ia">Ajustes</Link>.</p></div>
       )}
       <p className="hint adv-cost">IA neste mês: cerca de US$ {usd(budget.spentUsd)} de US$ {usd(budget.limitUsd)}. Só conta quando você manda mensagem. É uma ferramenta de apoio e pode errar: confira antes de decidir.</p>
     </section>

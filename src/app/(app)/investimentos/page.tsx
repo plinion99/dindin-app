@@ -58,7 +58,7 @@ export default async function Investimentos() {
         <div className="card sec">
           <p className="empty">
             Nenhum investimento por aqui ainda. Eles vêm da mesma conexão do Meu Pluggy que traz as contas: toque em{" "}
-            <Link href="/ajustes">Ajustes › Buscar agora</Link> e as caixinhas e aplicações aparecem nesta tela.
+            <Link href="/ajustes/bancos">Ajustes › Bancos conectados › Buscar agora</Link> e as caixinhas e aplicações aparecem nesta tela.
           </p>
         </div>
       ) : (

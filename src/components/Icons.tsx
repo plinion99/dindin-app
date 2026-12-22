@@ -23,6 +23,12 @@ export function IconSprite() {
       <symbol id="spark" viewBox="0 0 24 24"><path d="M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 15.5v5M16 18h5" /></symbol>
       <symbol id="growth" viewBox="0 0 24 24"><path d="M4 17l5.5-5.5 3.5 3.5L20 8M15 8h5v5" /></symbol>
       <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></symbol>
+      <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4" /><path d="M4.5 20a7.5 7.5 0 0 1 15 0" /></symbol>
+      <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="3" /><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5" /></symbol>
+      <symbol id="bank" viewBox="0 0 24 24"><path d="M3.5 9.5L12 4l8.5 5.5zM6 13v4M10 13v4M14 13v4M18 13v4M4 20.5h16" /></symbol>
+      <symbol id="wallet" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="3" /><path d="M20.5 10.5H16a2 2 0 0 0 0 4h4.5" /></symbol>
+      <symbol id="next" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></symbol>
     </svg>
   );
 }

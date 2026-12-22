@@ -435,3 +435,57 @@ html[data-lock] :is(.app, .start) { visibility: hidden; }
 .keys button.del { background: transparent; font-size: 15px; font-weight: 600; color: var(--mute); }
 @media (max-height: 640px) { .keys button { height: 54px; } .pin { gap: 8px; } }
 .forgot { border: 0; background: none; padding: 6px; text-align: center; color: var(--mute); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Ajustes: lista de seções; no computador, a seção aberta tem a lista ao lado */
+.setnav { display: grid; gap: 18px; align-content: start; }
+.setnav h2 { font-size: 14px; font-weight: 600; color: var(--mute); margin: 0 0 8px 6px; }
+.setnav .card { padding: 6px; border-radius: 24px; }
+.setnav a { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 14px; border-radius: 18px; color: var(--ink); text-decoration: none; font-weight: 600; }
+.setnav a:hover { background: var(--s2); }
+.setnav a[aria-current="page"] { background: var(--s3); }
+.setnav .i { flex: none; color: var(--mute); }
+.setnav .t { flex: 1; min-width: 0; }
+.setnav small { display: block; font-size: 14px; font-weight: 400; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.setnav .warn { color: var(--neg); font-weight: inherit; }
+.setnav .new { color: var(--pos); font-weight: 600; }
+.setnav.full a { min-height: 62px; }
+@media (min-width: 981px) { .setnav.full { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 18px; } .setnav.full > :nth-child(2) { grid-column: 2; grid-row: 1 / 3; } }
+.settings { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 32px; align-items: start; }
+.settings aside { position: sticky; top: 24px; }
+.settings h1 { margin-bottom: 18px; }
+.settings .back { display: none; }
+@media (max-width: 980px) {
+  .settings { display: block; }
+  .settings aside { display: none; }
+  .settings .back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -10px 0 4px -4px; color: var(--mute); font-weight: 600; text-decoration: none; }
+}
+details.add.top { margin: 0 0 14px; }
+.fold + .fold { margin-top: 10px; }
+.fold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 44px; margin: -10px 0; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: ""; width: 8px; height: 8px; margin: -4px 4px 0 auto; border: solid var(--mute); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.fold[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.fold[open] > summary { margin-bottom: 4px; }
+.fold .n { color: var(--mute); font-size: 15px; }
+.fold + .hint { margin-top: 14px; }
+.it.budget { flex-wrap: nowrap; padding: 7px 0; }
+.it.budget input { width: 130px; flex: none; text-align: right; }
+.save { margin-top: 14px; }
+
+/* partes de uma tela longa */
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 99px; background: var(--s1); max-width: 560px; }
+.tabs a { display: grid; place-items: center; min-height: 44px; border-radius: 99px; color: var(--mute); font-weight: 600; font-size: 15px; text-decoration: none; }
+.tabs a[aria-current="page"] { background: var(--s3); color: var(--ink); }
+@media (max-width: 520px) { .tabs a { font-size: 14px; } }
+.reports .tabs + .sec { margin-top: 0; }
+.morerows { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 14px; color: var(--mute); font-size: 14px; }
+
+/* revisar: o essencial à vista, o resto em "Mais opções" */
+.txform:has(.opts) .lem { grid-column: 1; grid-row: 3; align-self: start; min-height: 36px; justify-self: start; z-index: 1; }
+.txform .opts { grid-column: 1 / -1; grid-row: 3; }
+.opts > summary { list-style: none; cursor: pointer; color: var(--mute); font-size: 14px; font-weight: 600; min-height: 36px; width: fit-content; margin-left: auto; display: flex; align-items: center; }
+.opts > summary::-webkit-details-marker { display: none; }
+.opts[open] > summary { color: var(--ink); }
+.txform .opts > :not(summary) { width: 100%; margin-top: 8px; }
+.txform .opts > .btn { width: auto; }
+.settings details.edit:not([open]) > summary { margin-right: -14px; }
